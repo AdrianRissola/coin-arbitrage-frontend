@@ -106,6 +106,12 @@ const Arbitrage = (props)=> {
                                 >
                                     {displayedArbitrage.liquidity.illiquid ? "illiquid · " : "depth "}
                                     ~{displayedArbitrage.liquidity.minRealizable.toLocaleString(navigator.language, {maximumSignificantDigits:4})} {ticker.split('-')[1]}
+                                    {displayedArbitrage.liquidity.maxQty ?
+                                        <>
+                                            {" · "}≤{displayedArbitrage.liquidity.maxQty.toLocaleString(navigator.language, {maximumSignificantDigits:4})} {ticker.split('-')[0]}
+                                            {" ≈"}{displayedArbitrage.liquidity.realizableProfit.toLocaleString(navigator.language, {maximumSignificantDigits:4})} {ticker.split('-')[1]}
+                                        </>
+                                        : null}
                                 </td>
                             </tr>
                             : null
