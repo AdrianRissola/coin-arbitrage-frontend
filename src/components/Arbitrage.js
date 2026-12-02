@@ -104,13 +104,12 @@ const Arbitrage = (props)=> {
                                     colSpan="3"
                                     title={`realizable ~${displayedArbitrage.liquidity.minRealizable} ${ticker.split('-')[1]} (min of both sides' top-of-book size)`}
                                 >
-                                    {displayedArbitrage.liquidity.illiquid ? "illiquid · " : "depth "}
-                                    ~{displayedArbitrage.liquidity.minRealizable.toLocaleString(navigator.language, {maximumSignificantDigits:4})} {ticker.split('-')[1]}
+                                    {displayedArbitrage.liquidity.illiquid ? "illiquid · " : ""}
+                                    {displayedArbitrage.liquidity.inputNotional !== undefined ?
+                                        <>in ≈{displayedArbitrage.liquidity.inputNotional.toLocaleString(navigator.language, {maximumSignificantDigits:4})} {ticker.split('-')[1]} </>
+                                        : null}
                                     {displayedArbitrage.liquidity.maxQty ?
-                                        <>
-                                            {" · "}≤{displayedArbitrage.liquidity.maxQty.toLocaleString(navigator.language, {maximumSignificantDigits:4})} {ticker.split('-')[0]}
-                                            {" ≈"}{displayedArbitrage.liquidity.realizableProfit.toLocaleString(navigator.language, {maximumSignificantDigits:4})} {ticker.split('-')[1]}
-                                        </>
+                                        <>≤{displayedArbitrage.liquidity.maxQty.toLocaleString(navigator.language, {maximumSignificantDigits:4})} {ticker.split('-')[0]}</>
                                         : null}
                                 </td>
                             </tr>
