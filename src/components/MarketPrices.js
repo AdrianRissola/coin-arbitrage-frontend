@@ -78,12 +78,14 @@ const MarketPrices = (props) => {
                                             {badge ? <span style={badgeStyle}>{badge}</span> : null}
                                         </td>
                                         <td style={{ color: greenHex, textAlign: "right", fontWeight: 'bold', whiteSpace: "nowrap" }}
-                                            title={marketPrice.bid}>
+                                            title={marketPrice.bidSize ? `${marketPrice.bid} (size ${marketPrice.bidSize})` : marketPrice.bid}>
                                             {formatPrice(marketPrice.bid)}
+                                            {marketPrice.bidSize ? <span style={mutedStyle}> ×{formatPrice(marketPrice.bidSize)}</span> : null}
                                         </td>
                                         <td style={{ color: "#f6465d", textAlign: "right", fontWeight: 'bold', whiteSpace: "nowrap" }}
-                                            title={marketPrice.ask}>
+                                            title={marketPrice.askSize ? `${marketPrice.ask} (size ${marketPrice.askSize})` : marketPrice.ask}>
                                             {formatPrice(marketPrice.ask)}
+                                            {marketPrice.askSize ? <span style={mutedStyle}> ×{formatPrice(marketPrice.askSize)}</span> : null}
                                         </td>
                                         <td style={{ textAlign: "right", fontWeight: 'bold', whiteSpace: "nowrap" }}
                                             title={marketPrice.price}>

@@ -91,6 +91,26 @@ const Arbitrage = (props)=> {
                             }
                         </tr>
                         {
+                            displayedArbitrage.liquidity ?
+                            <tr>
+                                <td
+                                    style={{
+                                        textAlign: "center",
+                                        fontSize: "75%",
+                                        fontWeight: displayedArbitrage.liquidity.illiquid ? "bold" : "normal",
+                                        color: displayedArbitrage.liquidity.illiquid ? "#f6465d" : undefined,
+                                        opacity: displayedArbitrage.liquidity.illiquid ? 1 : 0.65,
+                                    }}
+                                    colSpan="3"
+                                    title={`realizable ~${displayedArbitrage.liquidity.minRealizable} ${ticker.split('-')[1]} (min of both sides' top-of-book size)`}
+                                >
+                                    {displayedArbitrage.liquidity.illiquid ? "illiquid · " : "depth "}
+                                    ~{displayedArbitrage.liquidity.minRealizable.toLocaleString(navigator.language, {maximumSignificantDigits:4})} {ticker.split('-')[1]}
+                                </td>
+                            </tr>
+                            : null
+                        }
+                        {
                             displayedArbitrage.date ?
                             <tr>
                                 <td style = {{textAlign:"center", fontSize:"75%", opacity:0.65}} colSpan="3" title={displayedArbitrage.date}>
