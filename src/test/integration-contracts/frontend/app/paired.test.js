@@ -1,5 +1,5 @@
 const React = require('react');
-const { render, screen, waitFor, within, queryAllByAttribute } = require('@testing-library/react');
+const { render, screen, waitFor } = require('@testing-library/react');
 const userEvent = require('@testing-library/user-event').default;
 const { installNativeUi } = require('../../ui');
 const { fixture, rpc, save } = require('../../support');
@@ -16,7 +16,7 @@ test('actual App and real views consume the selected owned paired flow increment
     };
     const App = jest.requireActual('../../../../App').default;
     const { SnackbarProvider } = jest.requireActual('notistack');
-    const { container } = render(
+    render(
       <SnackbarProvider maxSnack={3}>
         <App />
       </SnackbarProvider>
@@ -36,45 +36,24 @@ test('actual App and real views consume the selected owned paired flow increment
     );
     expect(socket.received.map(JSON.parse)[0]).toEqual(fixture('ws-welcome'));
     observations.completed.push('arbitrage');
-    await runSelectedFlow('historical', async () => {
+    await runSelectedFlow('opportunities', async () => {
       const requestStart = (await rpc('snapshot')).requests.length;
       const sentBeforePause = socket.sent.length;
       const receivedBeforePause = socket.received.length;
-      userEvent.click(screen.getByRole('link', { name: 'Historical' }));
-      await screen.findByRole('heading', { name: 'Historical' });
-      await screen.findByRole('heading', { name: 'Arbitrage Found: 1' }, { timeout: 6000 });
-      const checkbox = (label) => within(
-        screen.getAllByRole('listitem').find(item => within(item).queryByText(label, { selector: 'label' }))
-      ).getByRole('checkbox');
-      await waitFor(() => expect(checkbox('ETH-USDT')).toBeInTheDocument(), { timeout: 6000 });
-      userEvent.click(checkbox('ETH-USDT'));
-      userEvent.click(screen.getByRole('button', { name: 'Find' }));
-      await screen.findByRole('heading', { name: 'Arbitrage Found: 2' }, { timeout: 6000 });
-      expect(queryAllByAttribute('class', container, 'card-header').map(node => node.textContent.split('2024')[0])).toEqual(['BTC-USDT', 'ETH-USDT']);
-      const subset = (await rpc('snapshot')).requests.slice(requestStart).find(request =>
-        request.url === fixture('requests').rest.find(request => request.name === 'historyMultiple').path
-      );
-      expect(JSON.parse(subset.rawBody)).toEqual(fixture('historical-arbitrages'));
-      userEvent.click(checkbox('Select All'));
-      userEvent.click(screen.getByRole('button', { name: 'Find' }));
-      await screen.findByRole('heading', { name: 'Arbitrage Found: 2' }, { timeout: 6000 });
-      const all = (await rpc('snapshot')).requests.at(-1);
-      expect(all.url).toBe('/coin-arbitrage/crypto/historical-arbitrages');
-      expect(JSON.parse(all.rawBody)).toEqual(fixture('historical-arbitrages'));
-      userEvent.click(checkbox('Select All'));
-      userEvent.click(checkbox('BTC-USD'));
-      userEvent.click(screen.getByRole('button', { name: 'Find' }));
+      userEvent.click(screen.getByRole('link', { name: 'Opportunities' }));
+      await screen.findByRole('heading', { name: 'Opportunities' });
       await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument(), { timeout: 6000 });
-      expect(screen.queryByRole('heading', { name: /Arbitrage Found/ })).not.toBeInTheDocument();
-      expect(screen.queryByText('No arbitrages available')).not.toBeInTheDocument();
-      const empty = (await rpc('snapshot')).requests.at(-1);
-      expect(empty.url).toBe('/coin-arbitrage/crypto/historical-arbitrages?tickers[]=BTC-USD');
-      expect(JSON.parse(empty.rawBody)).toEqual([]);
+      const ranked = (await rpc('snapshot')).requests.slice(requestStart).find(request =>
+        request.url.startsWith('/coin-arbitrage/crypto/arbitrage-candidates')
+      );
+      expect(ranked.method).toBe('GET');
+      expect(ranked.status).toBe(200);
+      expect(JSON.parse(ranked.rawBody).candidates).toBeInstanceOf(Array);
       await waitFor(() => expect(socket.received.length).toBeGreaterThan(receivedBeforePause), { timeout: 6000 });
       expect(socket.sent).toHaveLength(sentBeforePause);
-      expect(screen.getByRole('heading', { name: 'Historical' })).toBeInTheDocument();
-      observations.history = { subset: subset.url, all: all.url, empty: empty.url, nativeFramesWhilePaused: socket.received.length - receivedBeforePause };
-      observations.completed.push('historical');
+      expect(screen.getByRole('heading', { name: 'Opportunities' })).toBeInTheDocument();
+      observations.opportunities = { request: ranked.url, nativeFramesWhilePaused: socket.received.length - receivedBeforePause };
+      observations.completed.push('opportunities');
     });
     userEvent.click(screen.getByRole('link', { name: 'All Arbitrage' }));
     await waitFor(
@@ -121,33 +100,6 @@ test('actual App and real views consume the selected owned paired flow increment
       };
       observations.completed.push('ticker');
     });
-    await runSelectedFlow('best', async () => {
-      userEvent.click(screen.getByRole('link', { name: 'Best Arbitrage' }));
-      await screen.findByText('Best Arbitrage: ETH-USD', {}, { timeout: 6000 });
-      expect(screen.getByText('60% USD')).toBeInTheDocument();
-      expect(screen.getByRole('columnheader', { name: 'ETH Markets (3)' })).toBeInTheDocument();
-      expect(socket.sent.map(JSON.parse)).toContainEqual(
-        fixture('requests').websocket.best
-      );
-      const best = socket.received.map(JSON.parse).find(frame => frame.channel === 'bestArbitrage');
-      expect(best.ticker).toBe('ALL');
-      const stable = frame => ({
-        ...frame,
-        bestArbitrages: {
-          ...frame.bestArbitrages,
-          arbitragesData: frame.bestArbitrages.arbitragesData.map(({ arbitrage: { date, ...arbitrage }, ...rest }) => {
-            expect(new Date(date).toISOString()).toBe(date);
-            return { ...rest, arbitrage };
-          }),
-        },
-      });
-      expect(stable(best)).toEqual(stable(fixture('ws-best-arbitrage')));
-      userEvent.click(screen.getByText('USDT', { selector: 'label' }));
-      expect(screen.getByRole('heading', { name: 'Best USDT Arbitrage' })).toBeInTheDocument();
-      expect(screen.getByText('Best Arbitrage: BTC-USDT')).toBeInTheDocument();
-      expect(screen.getByText('56.3% USDT')).toBeInTheDocument();
-      observations.completed.push('best');
-    });
     await runSelectedFlow('markets', async () => {
       userEvent.click(screen.getByRole('link', { name: 'Markets' }));
       await screen.findByRole('heading', { name: 'Markets' }, { timeout: 6000 });
@@ -185,22 +137,6 @@ test('actual App and real views consume the selected owned paired flow increment
       expect(screen.getByText('Arbitrage not available for: BTC-USDT')).toBeInTheDocument();
       observations.completed.push('error');
     });
-    const persisted = (await rpc('snapshot')).history;
-    expect(persisted.length).toBeGreaterThanOrEqual(2);
-    persisted.forEach(record => {
-      expect(record._id).toMatch(/^[a-f0-9]{24}$/);
-      expect(new Date(record.date).toISOString()).toBe(record.date);
-      expect(record.__v).toBe(0);
-      expect(Number.isFinite(record.profitPercentage)).toBe(true);
-      expect(Number.isFinite(record.profitPerUnit)).toBe(true);
-      expect(record.transactions.map(transaction => transaction.type)).toEqual(['BUY', 'SELL']);
-      record.transactions.forEach(transaction => expect(Number.isFinite(transaction.price)).toBe(true));
-    });
-    observations.persistedFormats = {
-      documents: persisted.length,
-      generatedDocuments: persisted.filter(record => !fixture('historical-arbitrages').some(seed => seed._id === record._id)).length,
-      objectIdsAndIsoDatesVerified: true,
-    };
   } catch (error) {
     testFailure = error;
     throw error;

@@ -31,7 +31,8 @@ const deferred = () => {
 const installTransport = (options = {}) => {
   const original = axios.defaults.adapter;
   const plans = {
-    'historical-arbitrages': (options.history || []).slice(),
+    'arbitrage-candidates': (options.candidates || []).slice(),
+    'arbitrage-stats/route': (options.routeStats || []).slice(),
     'available-tickers': (options.tickers || []).slice(),
     markets: (options.markets || []).slice(),
   };
@@ -52,15 +53,17 @@ const installTransport = (options = {}) => {
     )
       throw state.deny('unexpected controlled UI request');
     const plan = plans[kind].shift();
-    if (!plan && kind === 'historical-arbitrages')
-      throw state.deny('unplanned controlled UI history request');
+    if (
+      !plan &&
+      (kind === 'arbitrage-candidates' || kind === 'arbitrage-stats/route')
+    )
+      throw state.deny(`unplanned controlled UI ${kind} request`);
     if (
       plan &&
-      Object.hasOwn(plan, 'tickers') &&
-      JSON.stringify(config.params) !==
-        JSON.stringify({ tickers: plan.tickers })
+      Object.hasOwn(plan, 'params') &&
+      JSON.stringify(config.params) !== JSON.stringify(plan.params)
     )
-      throw state.deny('unexpected controlled UI history selection');
+      throw state.deny(`unexpected controlled UI ${kind} params`);
     calls.push({
       kind,
       method: config.method,
@@ -116,9 +119,7 @@ const installTransport = (options = {}) => {
 };
 
 const loadViews = async () => {
-  const boot = installTransport({
-    history: [{ tickers: ['BTC-USDT'], data: [] }],
-  });
+  const boot = installTransport();
   const complete = deferred();
   const keys = new Set();
   const original = Storage.prototype.setItem;
@@ -131,7 +132,6 @@ const loadViews = async () => {
         [
           'availableWebsocketTickers',
           'availableWebsocketQuoteCurrencies',
-          'historicalArbitrages',
         ].every((expected) => keys.has(expected))
       )
         complete.resolve();
@@ -142,10 +142,8 @@ const loadViews = async () => {
       views = {
         ArbitrageView: require('../../../components/views/ArbitrageView')
           .default,
-        HistoricalView: require('../../../components/views/HistoricalView')
+        CandidatesView: require('../../../components/views/CandidatesView')
           .default,
-        BestArbitrageView:
-          require('../../../components/views/BestArbitrageView').default,
         MarketStatusView: require('../../../components/views/MarketStatusView')
           .default,
         MarketsFilter:

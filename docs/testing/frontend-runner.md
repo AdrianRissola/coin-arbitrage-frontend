@@ -102,13 +102,12 @@ are not validated.
 
 Tests preserve GET paths, literal slash concatenation and import-time endpoint
 capture; ticker array, null and omitted query forms; response identity/data and
-both import-time cache writers. FE-02 makes historical requests log and reject
-with the original error, while the import-time cache writer contains that
-rejection and leaves cached data unchanged. The historical view stops loading,
-removes stale rows, displays a generic error and permits Find to retry.
+both import-time cache writers. FE-02 makes candidates requests log and reject
+with the original error. The candidates view stops loading, removes stale rows,
+displays a generic error and permits Find to retry.
 
 Market import rejection still produces an unhandled `.data` follow-up TypeError.
-Historical import/view/App subprocess controls instead require successful error
+Candidates view/App subprocess controls instead require successful error
 handling and natural zero exits; unrelated failure controls remain enabled.
 
 ## Component And View Profile
@@ -141,24 +140,15 @@ browser scrolling. A per-element scrollBy spy tests only the existing API call.
 
 Characterisations include literal locale rounding, zero/string/negative profits,
 unconditional best-card filter bypass, quote-first selection and ties, in-place
-price-order effects, historical loading/empty behaviour and the
-sort-option/primary-button mismatch. Historical responses that are not arrays
-reject as invalid: the view settles into its existing error state rather than
-loading forever, and the import-time cache write is skipped. Historical searches no longer read cached
-ticker metadata or infer ALL from counts or cached identities. Default, individual
-and quote-group searches send explicit ticker IDs. Only the global Select All action
-can use the optional `handleOnClickFindAllButton` callback, retaining a compact
-request for large inventories. Without that callback, Find still sends the selected
-array as before. Individual/quote changes clear that global intent. Missing, malformed
-or stale cache data cannot crash the view or broaden its search. Direct raw-object
-component children retain their local render failures. The
+price-order effects, candidates loading/empty/race behaviour and
+window/groupBy/ticker request parameters. Candidates responses whose `candidates`
+payload is not an array reject as invalid: the view settles into its error state
+rather than loading forever. Route detail renders per-bucket coverage,
+completeness and partial flags, with missing observations shown as explicit gaps
+rather than zero spreads. The
 render-failure helper accepts only the expected error/React boundary diagnostics,
-rather than suppressing unrelated console errors. FE-01 now renders
-"No arbitrages available" for empty best data, including null/absent inputs.
-A removed quote retains its selection and shows no data rather than switching
-currencies; choosing Best or receiving that quote again restores the cards.
-
-Separate guarded subprocess cases render actual Historical, MarketStatus and
+rather than suppressing unrelated console errors.
+Separate guarded subprocess cases render actual Candidates, MarketStatus and
 Arbitrage views under rejected responses. All three now require a contained error
 state and recovery. Market/ticker services preserve original rejections, reject
 non-array metadata and contain import-time cache failures. Both metadata filters
@@ -208,10 +198,8 @@ by App, not native event target identity, a wire handshake or socket buffering.
 Initial uppercase requests, lowercase navbar requests, capital `Markets` without
 a ticker and uppercase `ALL` responses are characterised as-is. State tests cover
 acknowledgement-dependent duplicates, ticker changes, actual view/card/price
-updates, stale data, ignored channels, pause before JSON parsing, history
-loading/empty/resume and error banners. BE-07/FE-01 empty best frames use the
-normal `bestArbitrages.arbitragesData: []` envelope, remove stale cards/prices
-and recover on subsequent data without resubscribing. Frames are validated before
+updates, stale data, ignored channels, pause before JSON parsing, opportunities
+loading/empty/resume and error banners. Frames are validated before
 any state update: malformed envelopes, arbitrage records, price maps and market
 status cannot replace valid state. Valid empty arbitrage maps become unavailable
 rows. Rejection/recovery probes exit naturally without global exception suppression;

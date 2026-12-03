@@ -6,7 +6,7 @@ const installDiagnostics = (state) => {
     const text = args.map((value) => value?.stack || String(value)).join('\n');
     if (
       /\/frontend\/(app|views|lifecycle)\//.test(file) ||
-      /\/harness\/fixtures\/(app-(wrong-initial-request|message-json-failure|best-missing-failure|prices-shape-failure|history-rejection)|history-view-rejection)\.case\.js$/.test(file)
+      /\/harness\/fixtures\/(app-(wrong-initial-request|message-json-failure|prices-shape-failure|opportunities-rejection)|candidates-view-rejection)\.case\.js$/.test(file)
     ) {
       if (
         text.includes(
@@ -16,30 +16,11 @@ const installDiagnostics = (state) => {
         text.includes('at HandleSnackbar')
       )
         return true;
-      if (
-        text.includes('Warning: Invalid DOM property') &&
-        args[1] === 'class' &&
-        args[2] === 'className' &&
-        text.includes('at HistoricalView')
-      )
-        return true;
-      if (
-        text.includes(
-          'Warning: Each child in a list should have a unique "key" prop'
-        ) &&
-        text.includes('BestArbitrageView')
-      )
-        return true;
     }
     const probes = {
       'app-message-json-failure.case.js': [[/SyntaxError/, /\/src\/App\.js/]],
       'app-prices-shape-failure.case.js': [
         [/sort is not a function/, /\/src\/App\.js/],
-      ],
-      'app-best-missing-failure.case.js': [
-        [/reading 'arbitragesData'/, /\/src\/App\.js/],
-        [/reading 'reduce'/, /\/src\/components\/views\/BestArbitrageView\.js/],
-        [/The above error occurred/, /BestArbitrageView/],
       ],
       'unexpected-window-error.case.js': [
         [/F4 unhandled window callback/, /unexpected-window-error\.case\.js/],

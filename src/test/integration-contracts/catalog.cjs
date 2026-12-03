@@ -15,7 +15,6 @@ const REQUIRED_FIXTURES = [
 	'requests.json',
 	'seed.json',
 	'ws-arbitrage.json',
-	'ws-best-arbitrage.json',
 	'ws-markets.json',
 	'ws-welcome.json',
 ];

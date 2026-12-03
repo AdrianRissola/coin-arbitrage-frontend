@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { prepareApps } from '../support/app-runtime';
 import { clone } from '../support/ui-fixtures';
 import arbitrage from '../../fixtures/contracts/v1/ws-arbitrage.json';
-import best from '../../fixtures/contracts/v1/ws-best-arbitrage.json';
 import welcome from '../../fixtures/contracts/v1/ws-welcome.json';
 import requests from '../../fixtures/contracts/v1/requests.json';
 
@@ -91,13 +90,9 @@ test('socket errors display both banners and valid data clears both', async () =
 
 test.each([
   ['empty prices', { ...arbitrage, marketPrices: { 'BTC-USDT': [] } }],
-  ['best data', best],
-  ['empty best data', { channel: 'bestArbitrage', ticker: 'ALL', bestArbitrages: { arbitragesData: [] } }],
 ])('%s clears the recovered market-price banner', async (name, frame) => {
   const app = createApp();
   await app.open();
-  if (frame.channel === 'bestArbitrage')
-    userEvent.click(screen.getByRole('link', { name: 'Best Arbitrage' }));
   await app.error();
   await app.message(frame);
   expect(screen.queryByText('Market prices service is not available')).not.toBeInTheDocument();
@@ -205,7 +200,7 @@ test('unchanged rerenders preserve handlers without duplicate open subscriptions
 test('each fresh isolated App starts with a new connecting socket and uppercase default state', async () => {
   const first = createApp();
   await first.open();
-  userEvent.click(screen.getByRole('link', { name: 'Best Arbitrage' }));
+  userEvent.click(screen.getByRole('link', { name: 'Markets' }));
   first.unmount();
   const second = createApp();
   expect(second.socket.readyState).toBe(second.socket.CONNECTING);

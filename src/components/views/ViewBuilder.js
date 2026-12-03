@@ -1,7 +1,6 @@
 import MarketStatusView from "../../components/views/MarketStatusView";
-import HistoricalView from "../../components/views/HistoricalView";
+import CandidatesView from "../../components/views/CandidatesView";
 import ArbitrageView from "./ArbitrageView";
-import BestArbitrageView from "./BestArbitrageView";
 
 
 const buildArbitrageView = (props) => {
@@ -16,13 +15,7 @@ const buildArbitrageView = (props) => {
     return arbitrageView;
 }
 
-const buildBestArbitrageView = (props) => <BestArbitrageView
-        darkMode = { props.darkMode }
-        bestArbitrage = { props.bestArbitrage }
-        marketPrices = { props.marketPrices }
-    />
-
-const buildHistoricalView = (darkMode) => <HistoricalView darkMode = { darkMode } />
+const buildCandidatesView = (props) => <CandidatesView darkMode = { props.darkMode } />
 
 const buildMarketStatusView = (darkMode, marketStatus) => <MarketStatusView
     darkMode = { darkMode }
@@ -32,4 +25,4 @@ const buildMarketStatusView = (darkMode, marketStatus) => <MarketStatusView
 
 
 
-export { buildArbitrageView, buildBestArbitrageView, buildHistoricalView, buildMarketStatusView }
+export { buildArbitrageView, buildCandidatesView, buildMarketStatusView }

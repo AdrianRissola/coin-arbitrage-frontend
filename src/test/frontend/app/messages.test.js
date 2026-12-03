@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { prepareApps } from '../support/app-runtime';
 import { clone } from '../support/ui-fixtures';
 import arbitrage from '../../fixtures/contracts/v1/ws-arbitrage.json';
-import best from '../../fixtures/contracts/v1/ws-best-arbitrage.json';
 import markets from '../../fixtures/contracts/v1/ws-markets.json';
 import welcome from '../../fixtures/contracts/v1/ws-welcome.json';
 import noData from '../../fixtures/contracts/v1/no-data.json';
@@ -41,20 +40,6 @@ test.each([
   expect(screen.getByText('Alpha-Gamma')).toBeInTheDocument();
   await app.message(arbitrage);
   expect(screen.getByRole('columnheader', { name: 'BTC Markets (3)' })).toBeInTheDocument();
-  expect(app.socket.sent).toEqual(sent);
-});
-
-test.each([undefined, null, {}, { arbitragesData: {} }, { arbitragesData: [null] },
-  { arbitragesData: [{ arbitrage: {}, marketPrices: {} }] },
-])('malformed best payload %p preserves valid cards and permits recovery', async (payload) => {
-  const app = createApp();
-  await app.open();
-  userEvent.click(screen.getByRole('link', { name: 'Best Arbitrage' }));
-  await app.message(best);
-  const sent = app.socket.sent.slice();
-  await app.message({ channel: 'bestArbitrage', ticker: 'ALL', bestArbitrages: payload });
-  expect(screen.getByText('Best Arbitrage: ETH-USD')).toBeInTheDocument();
-  await app.message(best);
   expect(app.socket.sent).toEqual(sent);
 });
 
@@ -194,40 +179,6 @@ test('the shared no-data payload replaces opportunities with current NotAvailabl
   ).toBeInTheDocument();
 });
 
-test('best navigation keeps the previous view until a matching channel response arrives', async () => {
-  const app = createApp();
-  await app.open();
-  await app.message(arbitrage);
-  userEvent.click(screen.getByRole('link', { name: 'Best Arbitrage' }));
-  expect(
-    screen.getByRole('heading', { name: 'BTC-USDT Arbitrage' })
-  ).toBeInTheDocument();
-  await app.message(best);
-  expect(screen.getByText('Best Arbitrage: ETH-USD')).toBeInTheDocument();
-  expect(screen.getByText('60% USD')).toBeInTheDocument();
-  expect(
-    screen.queryByRole('heading', { name: 'BTC-USDT Arbitrage' })
-  ).not.toBeInTheDocument();
-  const sent = app.socket.sent.slice();
-  userEvent.click(screen.getByText('USDT', { selector: 'label' }));
-  expect(screen.getByText('Best Arbitrage: BTC-USDT')).toBeInTheDocument();
-  expect(app.socket.sent).toEqual(sent);
-});
-
-test('lowercase best responses after valid data retain that data but acknowledge lowercase subscription metadata', async () => {
-  const app = createApp();
-  await app.open();
-  userEvent.click(screen.getByRole('link', { name: 'Best Arbitrage' }));
-  await app.message(best);
-  userEvent.click(screen.getByRole('link', { name: 'Best Arbitrage' }));
-  expect(app.socket.sent).toHaveLength(3);
-  await app.message({ channel: 'bestArbitrage', ticker: 'all' });
-  const sent = app.socket.sent.slice();
-  userEvent.click(screen.getByRole('link', { name: 'Best Arbitrage' }));
-  expect(app.socket.sent).toEqual(sent);
-  expect(screen.getByText('Best Arbitrage: ETH-USD')).toBeInTheDocument();
-});
-
 test('shared market status drives the real status view and REST metadata together', async () => {
   const app = createApp();
   await app.open();
@@ -257,27 +208,3 @@ test.each([{}, { 'BTC-USDT': {} }])('empty arbitrage maps %p clear stale cards a
   expect(screen.getByText('Alpha-Gamma')).toBeInTheDocument();
 });
 
-test('empty best frames clear stale cards and recover on the same subscription', async () => {
-  const app = createApp();
-  await app.open();
-  userEvent.click(screen.getByRole('link', { name: 'Best Arbitrage' }));
-  const sent = app.socket.sent.slice();
-  const empty = {
-    channel: 'bestArbitrage',
-    ticker: 'ALL',
-    bestArbitrages: { arbitragesData: [] },
-    message: 'No arbitrage available for: ALL',
-  };
-  await app.message(empty);
-  expect(screen.getByText('No arbitrages available')).toBeInTheDocument();
-  expect(screen.queryByRole('table')).not.toBeInTheDocument();
-  await app.message(best);
-  expect(screen.getByText('Best Arbitrage: ETH-USD')).toBeInTheDocument();
-  await app.message(empty);
-  expect(screen.getByText('No arbitrages available')).toBeInTheDocument();
-  expect(screen.queryByText('Best Arbitrage: ETH-USD')).not.toBeInTheDocument();
-  expect(screen.queryByRole('table')).not.toBeInTheDocument();
-  await app.message(best);
-  expect(screen.getByText('Best Arbitrage: ETH-USD')).toBeInTheDocument();
-  expect(app.socket.sent).toEqual(sent);
-});

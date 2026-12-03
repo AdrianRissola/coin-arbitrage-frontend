@@ -2,8 +2,7 @@ const Navbar = (props)=> {
     const darkMode = props.darkMode;
     const brandFunction = props.brandFunction;
     const arbitrageFunction = props.arbitrageFunction;
-    const bestArbitrageFunction = props.bestArbitrageFunction;
-    const historicalFunction = props.historicalFunction;
+    const opportunitiesFunction = props.opportunitiesFunction;
     const darkModeButton = props.darkModeButton;
     const marketsFunction = props.marketsFunction;
 
@@ -30,14 +29,11 @@ const Navbar = (props)=> {
                             <a className="dropdown-item" href="/#" onClick={ arbitrageFunction } >
                                 All Arbitrage
                             </a>
-                            <a className="dropdown-item" href="/#" onClick={ bestArbitrageFunction }>
-                                Best Arbitrage
-                            </a>
                         </div>
                     </li>
                     <li className="nav-item">
-                        <a className="nav-link" href="/#" onClick={ historicalFunction } >
-                            Historical
+                        <a className="nav-link" href="/#" onClick={ opportunitiesFunction } >
+                            Opportunities
                         </a>
                     </li>
                     <li className="nav-item">

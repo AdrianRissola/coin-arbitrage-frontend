@@ -7,9 +7,9 @@ let sockets;
 beforeAll(() => {
   sockets = ownSockets();
 });
-test('real FE Axios/XHR crosses actual routes, models and literal persisted history', async () => {
+test('real FE Axios/XHR crosses actual routes and models', async () => {
   const markets = jest.requireActual('../../service/MarketService');
-  const history = jest.requireActual('../../service/HistoricalArbitrageService');
+  const candidates = jest.requireActual('../../service/CandidateService');
   const response = await markets.getMarkets();
   expect(response.request).toBeInstanceOf(window.XMLHttpRequest);
   expect(response.data).toEqual(fixture('markets'));
@@ -21,24 +21,18 @@ test('real FE Axios/XHR crosses actual routes, models and literal persisted hist
       fixture('available-tickers')
     )
   );
-  expect((await history.getHistoricalArbitrages(['BTC-USDT'])).data).toEqual([
-    fixture('historical-arbitrages')[0],
-  ]);
-  expect(
-    (await history.getHistoricalArbitrages(['BTC-USDT', 'ETH-USDT'])).data
-  ).toEqual(fixture('historical-arbitrages'));
-  expect((await history.getHistoricalArbitrages(null)).data).toEqual(
-    fixture('historical-arbitrages')
-  );
-  expect((await history.getHistoricalArbitrages()).data).toEqual(
-    fixture('historical-arbitrages')
-  );
-  expect((await history.getHistoricalArbitrages(['NO-DATA'])).data).toEqual([]);
+  const ranked = await candidates.getCandidates({
+    windowHours: 168,
+    minPct: 0.1,
+    groupBy: 'route',
+    limit: 100,
+  });
+  expect(Array.isArray(ranked.data.candidates)).toBe(true);
   const observed = await rpc('snapshot');
   expect(observed.requests).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
-        url: '/coin-arbitrage/crypto/historical-arbitrages?tickers[]=BTC-USDT&tickers[]=ETH-USDT',
+        url: '/coin-arbitrage/crypto/arbitrage-candidates?window=168&minPct=0.1&groupBy=route&limit=100',
         method: 'GET',
         origin: context.origin,
         status: 200,
@@ -46,7 +40,7 @@ test('real FE Axios/XHR crosses actual routes, models and literal persisted hist
     ])
   );
   observations.realXhr = true;
-  observations.historyNullAndAbsentReturnActualSeededHistory = true;
+  observations.candidatesRequestObserved = true;
 });
 test('native browser-compatible WebSocket receives real welcome and 36 percent calculation', async () => {
   const socket = new window.WebSocket(context.websocketEndpoint);
