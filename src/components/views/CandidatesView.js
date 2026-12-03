@@ -13,6 +13,11 @@ const WINDOWS = [
 const fmtPct = value => (value === null || value === undefined) ? "-" : `${value.toFixed(3)}%`;
 const fmtNum = value => (value === null || value === undefined || !Number.isFinite(value)) ? "-" :
     Math.abs(value) >= 1000 ? value.toLocaleString(undefined, { maximumFractionDigits: 0 }) : value.toLocaleString(undefined, { maximumFractionDigits: 4 });
+const pad2 = n => String(n).padStart(2, "0");
+const fmtLocal = iso => {
+    const d = new Date(iso);
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
 
 const RouteDetail = ({ detail, loading, darkMode }) => {
     if (loading) return <div style={{ margin: "1rem" }}>Loading route…</div>;
@@ -44,7 +49,7 @@ const RouteDetail = ({ detail, loading, darkMode }) => {
                         </thead>
                         <tbody>
                             {buckets.map(entry => {
-                                const time = new Date(entry.bucket).toISOString().slice(5, 16).replace('T', ' ');
+                                const time = fmtLocal(entry.bucket).slice(5);
                                 const stats = entry.stats;
                                 const coverage = entry.coverage;
                                 const completeness = coverage && coverage.completeness !== null
@@ -210,7 +215,7 @@ const CandidatesView = (props) => {
                 <td>{row.episodes}</td>
                 <td>{row.maxRunSeconds ? `${row.maxRunSeconds}s` : row.maxRunSamples}</td>
                 <td>{row.activeDays}</td>
-                <td>{row.lastSeen ? new Date(row.lastSeen).toISOString().slice(0, 16).replace('T', ' ') : "-"}</td>
+                <td>{row.lastSeen ? fmtLocal(row.lastSeen) : "-"}</td>
                 <td>{fmtNum(row.buySize)}</td>
                 <td>{fmtNum(row.sellSize)}</td>
                 <td>{realizable !== null ? `~${fmtNum(realizable)}` : "-"}</td>
