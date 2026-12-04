@@ -57,8 +57,7 @@ exports.topOfBookSizes = (marketPrices, unit = 'base') => {
         counted: included.length,
         total: included.length + excluded.length,
         rows: included
-            .map(row => ({
-                ...row,
+            .map(row => Object.assign({}, row, {
                 bidShare: totalBid > 0 ? row.bid / totalBid : null,
                 askShare: totalAsk > 0 ? row.ask / totalAsk : null,
                 imbalance: (row.bid - row.ask) / (row.bid + row.ask),
