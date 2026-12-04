@@ -86,14 +86,19 @@ test.each([[null], [{}], [{ candidates: 'invalid' }]])(
   }
 );
 
-test('Find sends the edited window, minPct and ticker as literal params', async () => {
+test('window clicks fetch immediately and Find sends the edited minPct/ticker literally', async () => {
   const transport = installTransport({
-    candidates: [{ data: candidates() }, { data: { candidates: [] } }],
+    candidates: [
+      { data: candidates() },
+      { data: candidates() },
+      { data: { candidates: [] } },
+    ],
   });
   render(<views.CandidatesView />);
   await flush();
   await loaded();
   userEvent.click(screen.getByRole('button', { name: '24 h' }));
+  await flush();
   await userEvent.type(screen.getByPlaceholderText('ticker'), 'eth-usd');
   userEvent.click(screen.getByRole('button', { name: 'Find' }));
   await flush();
@@ -101,8 +106,14 @@ test('Find sends the edited window, minPct and ticker as literal params', async 
   const calls = transport.calls.filter(
     (call) => call.kind === 'arbitrage-candidates'
   );
-  expect(calls).toHaveLength(2);
+  expect(calls).toHaveLength(3);
   expect(calls[1].params).toEqual({
+    window: 24,
+    minPct: 0.1,
+    groupBy: 'route',
+    limit: 100,
+  });
+  expect(calls[2].params).toEqual({
     window: 24,
     minPct: 0.1,
     groupBy: 'route',
@@ -111,7 +122,7 @@ test('Find sends the edited window, minPct and ticker as literal params', async 
   });
 });
 
-test('groupBy toggles re-render columns and the next Find sends the matching aggregation', async () => {
+test('groupBy toggles fetch the matching aggregation and columns immediately', async () => {
   const transport = installTransport({
     candidates: [
       { data: candidates() },
@@ -123,17 +134,12 @@ test('groupBy toggles re-render columns and the next Find sends the matching agg
   await flush();
   await loaded();
   userEvent.click(screen.getByRole('button', { name: 'ticker' }));
+  await flush();
+  await screen.findByText('No candidates in window.');
   expect(
     screen.getByRole('columnheader', { name: 'Routes' })
   ).toBeInTheDocument();
-  expect(
-    transport.calls.filter((call) => call.kind === 'arbitrage-candidates')
-  ).toHaveLength(1);
-  userEvent.click(screen.getByRole('button', { name: 'Find' }));
-  await flush();
-  await screen.findByText('No candidates in window.');
   userEvent.click(screen.getByRole('button', { name: 'market' }));
-  userEvent.click(screen.getByRole('button', { name: 'Find' }));
   await flush();
   await waitFor(() =>
     expect(

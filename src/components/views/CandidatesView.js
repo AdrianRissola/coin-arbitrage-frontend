@@ -135,11 +135,21 @@ const CandidatesView = (props) => {
         load({ window: windowHours, minPct, groupBy });
     }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const applyFilters = () => {
+    const applyFilters = (overrides = {}) => {
         setData(null);
         setSelected(null);
         setDetail(null);
-        load({ window: windowHours, minPct, groupBy, ticker: tickerFilter.trim() });
+        load({ window: windowHours, minPct, groupBy, ticker: tickerFilter.trim(), ...overrides });
+    };
+
+    const selectWindow = (hours) => {
+        setWindowHours(hours);
+        applyFilters({ window: hours });
+    };
+
+    const selectGroupBy = (g) => {
+        setGroupBy(g);
+        applyFilters({ groupBy: g });
     };
 
     const openRoute = async (row) => {
@@ -238,7 +248,7 @@ const CandidatesView = (props) => {
                     {WINDOWS.map(w => (
                         <button key={w.hours} type="button"
                             className={btnClass + (windowHours === w.hours ? " active" : "")}
-                            onClick={() => setWindowHours(w.hours)}>
+                            onClick={() => selectWindow(w.hours)}>
                             {w.label}
                         </button>
                     ))}
@@ -247,7 +257,7 @@ const CandidatesView = (props) => {
                     {["route", "ticker", "market"].map(g => (
                         <button key={g} type="button"
                             className={btnClass + (groupBy === g ? " active" : "")}
-                            onClick={() => setGroupBy(g)}>
+                            onClick={() => selectGroupBy(g)}>
                             {g}
                         </button>
                     ))}
@@ -258,7 +268,7 @@ const CandidatesView = (props) => {
                 <input type="text" placeholder="ticker" value={tickerFilter}
                     onChange={e => setTickerFilter(e.target.value)}
                     style={{ width: "120px", marginRight: "1rem" }} />
-                <button type="button" className={btnClass} onClick={applyFilters}>Find</button>
+                <button type="button" className={btnClass} onClick={() => applyFilters()}>Find</button>
             </div>
             {error ? <div role="alert" className="alert alert-danger">{error}</div> : null}
             {!data && !error ? (
@@ -270,6 +280,9 @@ const CandidatesView = (props) => {
             ) : null}
             {data && (
                 <div className="row" style={{ margin: "0 2rem" }}>
+                    {selected ? (
+                        <RouteDetail detail={detail} loading={detailLoading} darkMode={darkMode} />
+                    ) : null}
                     <div style={{ overflowX: "auto" }}>
                         <table className={`table table-sm table-hover ${darkMode ? "table-dark" : ""}`}>
                             <thead>
@@ -281,9 +294,6 @@ const CandidatesView = (props) => {
                         </table>
                         {candidates.length === 0 ? <div>No candidates in window.</div> : null}
                     </div>
-                    {selected ? (
-                        <RouteDetail detail={detail} loading={detailLoading} darkMode={darkMode} />
-                    ) : null}
                 </div>
             )}
         </div>
