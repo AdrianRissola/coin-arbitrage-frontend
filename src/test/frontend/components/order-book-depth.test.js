@@ -83,11 +83,24 @@ test('table lists contributions per exchange and marks excluded ones n/d with th
   ]);
 });
 
-test('bars are scaled to the largest side across exchanges', () => {
-  render(<OrderBookDepth ticker="BTC-USDT" marketPrices={quotes()} />);
-  expect(screen.getByTestId('bid-bar-Delta')).toHaveStyle({ width: '100%' });
-  expect(screen.getByTestId('bid-bar-Alpha')).toHaveStyle({ width: '75%' });
-  expect(screen.getByTestId('ask-bar-Alpha')).toHaveStyle({ width: '25%' });
+test('each bar splits that exchange into its own bid/ask proportion so small exchanges stay visible', () => {
+  const dominated = [
+    { market: 'Big', bid: 1, ask: 1, bidSize: 10000, askSize: 10000 },
+    { market: 'Tiny', bid: 1, ask: 1, bidSize: 3, askSize: 1 },
+  ];
+  render(<OrderBookDepth ticker="BTC-USDT" marketPrices={dominated} />);
+  expect(screen.getByTestId('bid-bar-Tiny')).toHaveStyle({ width: '75%' });
+  expect(screen.getByTestId('ask-bar-Tiny')).toHaveStyle({ width: '25%' });
+  expect(screen.getByTestId('bid-bar-Big')).toHaveStyle({ width: '50%' });
+});
+
+test('a small but non-zero contribution reads <1% instead of 0%', () => {
+  const dominated = [
+    { market: 'Big', bid: 1, ask: 1, bidSize: 10000, askSize: 10000 },
+    { market: 'Tiny', bid: 1, ask: 1, bidSize: 3, askSize: 1 },
+  ];
+  render(<OrderBookDepth ticker="BTC-USDT" marketPrices={dominated} />);
+  expect(rows()[1]).toEqual(['Tiny', '', '<1%', '<1%', '+50%']);
 });
 
 test('donut announces the bid/ask split and the centre shows the imbalance', () => {

@@ -8,7 +8,7 @@ const mutedStyle = { fontSize: "75%", opacity: 0.65 };
 const RADIUS = 15.9155;
 
 const formatSize = value => value.toLocaleString(navigator.language, { maximumSignificantDigits: 4 });
-const formatPct = value => value === null || value === undefined ? "—" : `${Math.round(value * 100)}%`;
+const formatPct = value => value === null || value === undefined ? "—" : value > 0 && value < 0.005 ? "<1%" : `${Math.round(value * 100)}%`;
 const formatSigned = value => `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(Math.round(value * 100))}%`;
 
 const Donut = ({ bid, ask, imbalance }) => {
@@ -35,7 +35,6 @@ const OrderBookDepth = (props) => {
     const styles = marketPricesCardStyle(props.darkMode);
     const textColor = props.darkMode ? "white" : "black";
     const depth = useMemo(() => helper.orderBookDepth(props.marketPrices, unit), [props.marketPrices, unit]);
-    const maxSide = Math.max(1, ...depth.rows.map(row => Math.max(row.bid, row.ask)));
     const unitLabel = unit === "base" ? base : quote;
     const btnClass = props.darkMode ? "btn btn-dark btn-sm" : "btn btn-light btn-sm";
 
@@ -76,16 +75,16 @@ const OrderBookDepth = (props) => {
                         <table aria-label="Depth by exchange" className="table table-sm"
                             style={{ color: textColor, width: "100%", tableLayout: "fixed", fontSize: "0.75rem", marginTop: "0.5rem" }}>
                             <colgroup>
-                                <col style={{ width: "26%" }} /><col style={{ width: "30%" }} />
-                                <col style={{ width: "15%" }} /><col style={{ width: "15%" }} /><col style={{ width: "14%" }} />
+                                <col style={{ width: "24%" }} /><col style={{ width: "24%" }} />
+                                <col style={{ width: "16%" }} /><col style={{ width: "16%" }} /><col style={{ width: "20%" }} />
                             </colgroup>
                             <thead>
                                 <tr>
-                                    <th>Exchange</th>
-                                    <th title={`Bid size (left, green) vs ask size (right, red), in ${unitLabel}`}>Bid ◂ ▸ Ask</th>
-                                    <th title="Share of all resting bids that sits at this exchange">% bids</th>
-                                    <th title="Share of all resting asks that sits at this exchange">% asks</th>
-                                    <th title="(bid − ask) / (bid + ask) at this exchange">Balance</th>
+                                    <th style={{ whiteSpace: "nowrap" }}>Exchange</th>
+                                    <th style={{ whiteSpace: "nowrap" }} title={`Share of this exchange's resting size on the bid side (green) vs the ask side (red)`}>Bid / Ask</th>
+                                    <th style={{ whiteSpace: "nowrap", textAlign: "right" }} title="Share of all resting bids that sits at this exchange">% bids</th>
+                                    <th style={{ whiteSpace: "nowrap", textAlign: "right" }} title="Share of all resting asks that sits at this exchange">% asks</th>
+                                    <th style={{ whiteSpace: "nowrap", textAlign: "right" }} title="(bid − ask) / (bid + ask) at this exchange">Balance</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -94,13 +93,9 @@ const OrderBookDepth = (props) => {
                                         title={`${row.market}: bids ${formatSize(row.bid)} · asks ${formatSize(row.ask)} ${unitLabel}`}>
                                         <td style={{ fontWeight: "bold", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{row.market}</td>
                                         <td>
-                                            <div style={{ display: "flex", height: "10px", alignItems: "center" }}>
-                                                <div style={{ width: "50%", display: "flex", justifyContent: "flex-end" }}>
-                                                    <div data-testid={`bid-bar-${row.market}`} style={{ width: `${(row.bid / maxSide) * 100}%`, height: "10px", backgroundColor: bidColor }} />
-                                                </div>
-                                                <div style={{ width: "50%" }}>
-                                                    <div data-testid={`ask-bar-${row.market}`} style={{ width: `${(row.ask / maxSide) * 100}%`, height: "10px", backgroundColor: askColor }} />
-                                                </div>
+                                            <div style={{ display: "flex", height: "10px", width: "100%" }}>
+                                                <div data-testid={`bid-bar-${row.market}`} style={{ width: `${(row.bid / (row.bid + row.ask)) * 100}%`, height: "10px", backgroundColor: bidColor }} />
+                                                <div data-testid={`ask-bar-${row.market}`} style={{ width: `${(row.ask / (row.bid + row.ask)) * 100}%`, height: "10px", backgroundColor: askColor }} />
                                             </div>
                                         </td>
                                         <td style={{ textAlign: "right" }}>{formatPct(row.bidShare)}</td>
