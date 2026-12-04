@@ -69,7 +69,10 @@ const Trend = ({ samples, unit }) => {
 
 const formatSize = value => value.toLocaleString(navigator.language, { maximumSignificantDigits: 4 });
 const formatPct = value => value === null || value === undefined ? "—" : value > 0 && value < 0.005 ? "<1%" : `${Math.round(value * 100)}%`;
-const formatSigned = value => `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(Math.round(value * 100))}%`;
+const formatSigned = value => {
+    const rounded = Math.round(value * 100);
+    return `${rounded > 0 ? "+" : rounded < 0 ? "−" : ""}${Math.abs(rounded)}%`;
+};
 
 const Donut = ({ bid, ask, imbalance }) => {
     const total = bid + ask;

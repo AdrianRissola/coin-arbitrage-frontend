@@ -218,3 +218,16 @@ test('imbalanceRuns splits on nulls and on gaps longer than the allowed interval
   ]);
   expect(helper.imbalanceRuns(undefined, 'base', 2500)).toEqual([]);
 });
+
+test('a tiny negative or positive balance reads 0% without a stray sign', () => {
+  render(
+    <TopOfBookSize
+      ticker="BTC-USDT"
+      marketPrices={[
+        { market: 'Slightly', bid: 1, ask: 1, bidSize: 997, askSize: 1000 },
+        { market: 'Other', bid: 1, ask: 1, bidSize: 1003, askSize: 1000 },
+      ]}
+    />
+  );
+  expect(rows().map((row) => row[4])).toEqual(['0%', '0%']);
+});
