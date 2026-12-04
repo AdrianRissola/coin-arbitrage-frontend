@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { marketPricesCardStyle } from "../styleUtil";
 import helper from "../helper";
 
@@ -6,6 +6,66 @@ const bidColor = "#0ecb81";
 const askColor = "#f6465d";
 const mutedStyle = { fontSize: "75%", opacity: 0.65 };
 const RADIUS = 15.9155;
+const WINDOW_MS = 120000;
+const SAMPLE_MS = 1000;
+const CHART_W = 240;
+const CHART_H = 60;
+
+const formatClock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, "0")}`;
+
+const useImbalanceHistory = (marketPrices, ticker) => {
+    const latest = useRef(marketPrices);
+    latest.current = marketPrices;
+    const [samples, setSamples] = useState([]);
+    useEffect(() => {
+        setSamples([]);
+        const id = setInterval(() => {
+            const now = Date.now();
+            const sample = {
+                t: now,
+                base: helper.topOfBookSizes(latest.current, "base").imbalance,
+                quote: helper.topOfBookSizes(latest.current, "quote").imbalance,
+            };
+            setSamples(previous => [...previous.filter(entry => entry.t > now - WINDOW_MS), sample]);
+        }, SAMPLE_MS);
+        return () => clearInterval(id);
+    }, [ticker]);
+    return samples;
+};
+
+const Trend = ({ samples, unit }) => {
+    const runs = helper.imbalanceRuns(samples, unit, SAMPLE_MS * 2.5);
+    if (!runs.length) return null;
+    const newest = samples[samples.length - 1].t;
+    const elapsed = newest - samples[0].t;
+    const x = t => CHART_W - ((newest - t) / WINDOW_MS) * CHART_W;
+    const y = v => CHART_H / 2 - (v * CHART_H) / 2;
+    const last = samples[samples.length - 1][unit];
+    return (
+        <div style={{ marginTop: "0.5rem" }}>
+            <div style={{ ...mutedStyle, textAlign: "center" }}>
+                Instant imbalance, last {formatClock(WINDOW_MS)} (this session only)
+                {elapsed < WINDOW_MS - SAMPLE_MS * 5 ? ` — collecting ${formatClock(elapsed)} of ${formatClock(WINDOW_MS)}` : ""}
+            </div>
+            <svg viewBox={`0 0 ${CHART_W} ${CHART_H}`} role="img" aria-label="Imbalance trend, last 2 minutes"
+                style={{ width: "100%", height: "70px", display: "block" }} preserveAspectRatio="none">
+                <rect x="0" y="0" width={CHART_W} height={CHART_H / 2} fill={bidColor} opacity="0.12" />
+                <rect x="0" y={CHART_H / 2} width={CHART_W} height={CHART_H / 2} fill={askColor} opacity="0.12" />
+                <line x1="0" y1={CHART_H / 2} x2={CHART_W} y2={CHART_H / 2} stroke="currentColor" opacity="0.4" strokeWidth="0.5" />
+                {runs.map(run => run.length === 1
+                    ? <circle key={run[0].t} data-testid="trend-point" cx={x(run[0].t)} cy={y(run[0].v)} r="1.2" fill="currentColor" />
+                    : <polyline key={run[0].t} data-testid="trend-run" fill="none" stroke="currentColor" strokeWidth="1.2"
+                        vectorEffect="non-scaling-stroke"
+                        points={run.map(point => `${x(point.t).toFixed(1)},${y(point.v).toFixed(1)}`).join(" ")} />)}
+            </svg>
+            <div style={{ ...mutedStyle, display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: bidColor }}>▲ buyers</span>
+                <span>now {last === null || last === undefined ? "—" : formatSigned(last)}</span>
+                <span style={{ color: askColor }}>▼ sellers</span>
+            </div>
+        </div>
+    );
+};
 
 const formatSize = value => value.toLocaleString(navigator.language, { maximumSignificantDigits: 4 });
 const formatPct = value => value === null || value === undefined ? "—" : value > 0 && value < 0.005 ? "<1%" : `${Math.round(value * 100)}%`;
@@ -28,25 +88,26 @@ const Donut = ({ bid, ask, imbalance }) => {
     );
 };
 
-const OrderBookDepth = (props) => {
+const TopOfBookSize = (props) => {
     const [unit, setUnit] = useState("base");
     const ticker = props.ticker || "coin-coin";
     const [base, quote] = ticker.split("-");
     const styles = marketPricesCardStyle(props.darkMode);
     const textColor = props.darkMode ? "white" : "black";
-    const depth = useMemo(() => helper.orderBookDepth(props.marketPrices, unit), [props.marketPrices, unit]);
+    const samples = useImbalanceHistory(props.marketPrices, ticker);
+    const depth = useMemo(() => helper.topOfBookSizes(props.marketPrices, unit), [props.marketPrices, unit]);
     const unitLabel = unit === "base" ? base : quote;
     const btnClass = props.darkMode ? "btn btn-dark btn-sm" : "btn btn-light btn-sm";
 
     return (
         <div className={styles.cardClassName} style={{ ...styles.cardStyle, width: "400px", maxWidth: "100%" }}>
             <div className={styles.cardBodyClassName} style={{ color: textColor }}>
-                <h5 style={{ textAlign: "center", marginBottom: 0 }}>Order book depth</h5>
+                <h5 style={{ textAlign: "center", marginBottom: 0 }}>Top-of-book size</h5>
                 <p style={{ ...mutedStyle, lineHeight: 1.3, textAlign: "center" }}>
                     Resting size at each exchange's best bid and best ask (top of book only): buyers vs. sellers waiting at the best price.
                     A snapshot of intent, not executed trades or volume — orders can change or be withdrawn at any moment.
                 </p>
-                <div className="btn-group" role="group" aria-label="Depth unit" style={{ display: "flex", justifyContent: "center", marginBottom: "0.5rem" }}>
+                <div className="btn-group" role="group" aria-label="Size unit" style={{ display: "flex", justifyContent: "center", marginBottom: "0.5rem" }}>
                     {[["base", base], ["quote", `${quote} value`]].map(([key, label]) => (
                         <button key={key} type="button" aria-pressed={unit === key}
                             className={btnClass + (unit === key ? " active" : "")}
@@ -57,6 +118,7 @@ const OrderBookDepth = (props) => {
                     <div style={{ textAlign: "center", fontSize: "0.85rem" }}>
                         No order-book sizes available for {ticker} yet
                         {depth.excluded.length ? ` (${depth.excluded.length} exchange${depth.excluded.length === 1 ? "" : "s"} excluded)` : ""}.
+                        <Trend samples={samples} unit={unit} />
                     </div>
                 ) : (
                     <>
@@ -72,7 +134,8 @@ const OrderBookDepth = (props) => {
                         <div style={{ ...mutedStyle, textAlign: "center" }}>
                             {depth.counted} of {depth.total} exchanges with fresh sizes
                         </div>
-                        <table aria-label="Depth by exchange" className="table table-sm"
+                        <Trend samples={samples} unit={unit} />
+                        <table aria-label="Size by exchange" className="table table-sm"
                             style={{ color: textColor, width: "100%", tableLayout: "fixed", fontSize: "0.75rem", marginTop: "0.5rem" }}>
                             <colgroup>
                                 <col style={{ width: "24%" }} /><col style={{ width: "24%" }} />
@@ -118,4 +181,4 @@ const OrderBookDepth = (props) => {
     );
 };
 
-export default OrderBookDepth;
+export default TopOfBookSize;

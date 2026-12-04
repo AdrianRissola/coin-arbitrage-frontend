@@ -35,7 +35,7 @@ exports.arbitrageNotAvailable = (currencyPair) => (
 
 const finitePositive = value => typeof value === 'number' && Number.isFinite(value) && value > 0;
 
-exports.orderBookDepth = (marketPrices, unit = 'base') => {
+exports.topOfBookSizes = (marketPrices, unit = 'base') => {
     const included = [];
     const excluded = [];
     (marketPrices || []).forEach(row => {
@@ -66,4 +66,20 @@ exports.orderBookDepth = (marketPrices, unit = 'base') => {
             .sort((a, b) => (b.bid + b.ask) - (a.bid + a.ask) || a.market.localeCompare(b.market)),
         excluded: excluded.sort((a, b) => a.market.localeCompare(b.market)),
     };
+};
+
+exports.imbalanceRuns = (samples, key, maxGapMs) => {
+    const runs = [];
+    let current = null;
+    let previous = null;
+    (samples || []).forEach(sample => {
+        const value = sample[key];
+        const broken = value === null || value === undefined || (previous && sample.t - previous.t > maxGapMs);
+        if (broken) current = null;
+        if (value === null || value === undefined) return (previous = sample);
+        if (!current) runs.push((current = []));
+        current.push({ t: sample.t, v: value });
+        previous = sample;
+    });
+    return runs;
 };

@@ -59,7 +59,7 @@ test('real view resolves metadata into filters, ticker choices, cards and a pric
   ).toBeInTheDocument();
   expect(screen.getAllByRole('table')).toHaveLength(5);
   expect(
-    within(screen.getByRole('complementary', { name: 'Order book depth' })).getByText(
+    within(screen.getByRole('complementary', { name: 'Top-of-book size' })).getByText(
       /No order-book sizes available for BTC-USDT yet/
     )
   ).toBeInTheDocument();
