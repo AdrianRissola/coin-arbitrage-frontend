@@ -4,7 +4,7 @@ import { getWebsocketEndpoint } from './params'
 import helper from "./helper";
 import Navbar from "./components/Navbar";
 import DarkModeButton from "./components/DarkModeButton";
-import { buildArbitrageView, buildHistoricalView, buildMarketStatusView, buildBestArbitrageView } from "./components/views/ViewBuilder";
+import { buildArbitrageView, buildCandidatesView, buildMarketStatusView } from "./components/views/ViewBuilder";
 import { useSnackbar } from 'notistack'
 
 const wsReadyState = Object.freeze({
@@ -30,16 +30,13 @@ const isPriceMap = value => isRecord(value) && Object.entries(value).every(([tic
     && isOptionalPrice(row.bid) && isOptionalPrice(row.ask)));
 const isValidFrame = response => {
   if (response.message != null && typeof response.message !== 'string') return false;
-  if ((response.channel === 'arbitrage' || response.channel === 'bestArbitrage') && typeof response.ticker !== 'string') return false;
+  if (response.channel === 'arbitrage' && typeof response.ticker !== 'string') return false;
   if (response.channel === 'arbitrage')
     return (response.arbitrages == null || (isRecord(response.arbitrages)
       && Object.entries(response.arbitrages).every(([ticker, records]) => isTicker(ticker) && isRecord(records)
         && Object.entries(records).every(([key, record]) => isArbitrage(record)
           && (key !== 'arbitrage_not_available' || typeof record.message === 'string')))))
       && (response.marketPrices == null || isPriceMap(response.marketPrices));
-  if (response.channel === 'bestArbitrage' && response.ticker === 'ALL')
-    return isRecord(response.bestArbitrages) && Array.isArray(response.bestArbitrages.arbitragesData)
-      && response.bestArbitrages.arbitragesData.every(row => isRecord(row) && isArbitrage(row.arbitrage) && isPriceMap(row.marketPrices));
   if (response.channel === 'markets' && response.markets != null)
     return isRecord(response.markets) && ['connectedMarkets', 'disconnectedMarkets'].every(key =>
       Array.isArray(response.markets[key]) && response.markets[key].every(market => typeof market === 'string'));
@@ -60,7 +57,6 @@ const App = () => {
   }, [ws, socketReadyState]);
 
   const [arbitrages, setArbitrages] = useState(helper.initialArbitrage);
-  const [bestArbitrage, setBestArbitrage] = useState(helper.initialArbitrage);
   const [marketPrices, setMarketPrices] = useState(null);
   const [ticker, setTicker] = useState("BTC-USDT")
   const [arbitrageChannelMessage, setArbitrageChannelMessage] = useState()
@@ -153,28 +149,6 @@ const App = () => {
       }
     }
 
-    if(response.channel==='bestArbitrage' && response.ticker==='ALL') {
-      const arbitrages = response.bestArbitrages.arbitragesData.map( ad => ad.arbitrage );
-      const marketPrices = {};
-      response.bestArbitrages.arbitragesData.forEach(ad => {
-        marketPrices[Object.keys(ad.marketPrices)[0]] = ad.marketPrices[Object.keys(ad.marketPrices)[0]];
-      });
-      if(response.bestArbitrages.arbitragesData) {
-        setBestArbitrage(arbitrages);
-        setArbitrageChannelMessage(null)
-      } else {
-        setBestArbitrage(prev=>prev)
-        setArbitrageChannelMessage(response.message)
-      }
-      if(response.bestArbitrages.arbitragesData) {
-        setMarketPrices(marketPrices);
-        setMarketPriceChannelMessage(null);
-      } else {
-        setMarketPrices(prev=>prev)
-        setMarketPriceChannelMessage(response.message)
-      }
-    }
-
     if(response.channel==='markets') {
       if(response.markets) {
         setMarketStatus(response.markets)
@@ -206,8 +180,7 @@ const App = () => {
   const menuSelector = Object.freeze({
     arbitrage : () => {return buildArbitrageView(
       {darkMode, ticker, arbitrages, handleChangeChannelSubscriptionClick, marketPrices })},
-    bestArbitrage : () => {return buildBestArbitrageView({darkMode, bestArbitrage, marketPrices, marketStatus})},
-    historical: () => {return buildHistoricalView(darkMode)},
+    opportunities: () => {return buildCandidatesView({darkMode})},
     markets: () => {return buildMarketStatusView(darkMode, marketStatus)}
   })
 
@@ -223,11 +196,8 @@ const App = () => {
         arbitrageFunction = { ()=>{
           setMenuSelection('arbitrage');
           handleChangeChannelSubscriptionClick({channel: 'arbitrage', ticker:"btc-usdt"})} }
-        bestArbitrageFunction = { ()=>{
-          setMenuSelection('bestArbitrage');
-          handleChangeChannelSubscriptionClick({channel: 'bestArbitrage', ticker:"all"})} }
-        historicalFunction = { ()=>{
-          setMenuSelection('historical');
+        opportunitiesFunction = { ()=>{
+          setMenuSelection('opportunities');
           setWebSocketOnMessageEnabled(false);
           setCurrentWsResponse({channel: null, ticker: null})} }
         marketsFunction = { ()=>{

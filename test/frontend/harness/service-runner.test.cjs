@@ -3,8 +3,7 @@ const assert = require('node:assert/strict');
 const probe = require('./probe.cjs');
 
 [
-  'history-import-rejection',
-  'history-view-rejection',
+  'candidates-view-rejection',
   'markets-import-rejection',
   'market-status-rejection',
   'arbitrage-view-rejection',

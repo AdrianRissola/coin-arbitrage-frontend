@@ -6,16 +6,14 @@ import {
   queryAllByAttribute,
 } from '@testing-library/react';
 import MarketsArbitrage from '../../../components/MarketsArbitrage';
-import ArbitrageList from '../../../components/ArbitrageList';
 import helper from '../../../helper';
-import { pairMap, history } from '../support/ui-fixtures';
+import { pairMap } from '../support/ui-fixtures';
 import { expectRenderFailure } from '../support/ui-runtime';
 
 const headers = (container) =>
   queryAllByAttribute('class', container, 'card-header').map(
     (node) => node.textContent
   );
-const listProps = () => ({ arbitrages: history(), withHeader: true });
 
 test('market pair cards sort keys while the unconditional best card uses insertion order', () => {
   const { container } = render(<MarketsArbitrage arbitrages={pairMap()} />);
@@ -85,77 +83,3 @@ test.each([null, {}])(
     );
   }
 );
-
-test.each([
-  [
-    { marketFilter: 'aLpHa' },
-    ['BTC-USDT2024-01-01 03:04:05', 'BTC-USD2024-01-02 03:04:05'],
-  ],
-  [{ marketsFilter: ['Alpha', 'Beta'] }, ['BTC-USD2024-01-02 03:04:05']],
-  [{ marketsFilter: [] }, []],
-  [
-    { minProfitFilter: '36' },
-    ['BTC-USDT2024-01-01 03:04:05', 'ETH-USD2024-01-03 03:04:05'],
-  ],
-  [{ tickerFilter: 'btc-usdt' }, ['BTC-USDT2024-01-01 03:04:05']],
-  [
-    { tickerFilter: 'all' },
-    [
-      'BTC-USDT2024-01-01 03:04:05',
-      'ETH-USD2024-01-03 03:04:05',
-      'BTC-USD2024-01-02 03:04:05',
-    ],
-  ],
-])(
-  'list filters %j count only currently included real cards',
-  (filters, expected) => {
-    const { container } = render(
-      <ArbitrageList {...listProps()} {...filters} />
-    );
-    expect(headers(container)).toEqual(expected);
-    expect(
-      screen.getByRole('heading', {
-        name: `Arbitrage Found: ${expected.length}`,
-      })
-    ).toBeInTheDocument();
-  }
-);
-
-test.each([
-  ['date', 'DESC', ['ETH-USD', 'BTC-USD', 'BTC-USDT']],
-  ['date', 'ASC', ['BTC-USDT', 'BTC-USD', 'ETH-USD']],
-  ['profitPercentage', 'DESC', ['ETH-USD', 'BTC-USDT', 'BTC-USD']],
-  ['profitPercentage', 'ASC', ['BTC-USD', 'BTC-USDT', 'ETH-USD']],
-])(
-  'list %s %s ordering is visible in the rendered card sequence',
-  (key, value, expected) => {
-    const { container } = render(
-      <ArbitrageList {...listProps()} orderBy={{ key, value }} />
-    );
-    expect(
-      headers(container).map((heading) => heading.split('2024')[0])
-    ).toEqual(expected);
-  }
-);
-
-test('empty arrays retain the count heading rather than a synthetic loading/error state', () => {
-  render(<ArbitrageList arbitrages={[]} withHeader />);
-  expect(
-    screen.getByRole('heading', { name: 'Arbitrage Found: 0' })
-  ).toBeInTheDocument();
-  expect(screen.queryByRole('table')).not.toBeInTheDocument();
-});
-
-test('withHeader false currently returns raw objects and retains React child failure', () => {
-  expectRenderFailure(
-    <ArbitrageList arbitrages={history()} withHeader={false} />,
-    /Objects are not valid as a React child/
-  );
-});
-
-test('a null historical date keeps its native slice failure rather than adding a fallback', () => {
-  expectRenderFailure(
-    <ArbitrageList arbitrages={[{ ...history()[0], date: null }]} withHeader />,
-    /slice/
-  );
-});

@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const probe = require('./probe.cjs');
 
-test('history navigation handles rejection and permits retry without failing the runner', () => {
-  const result = probe('app-history-rejection');
+test('opportunities navigation handles rejection and permits retry without failing the runner', () => {
+  const result = probe('app-opportunities-rejection');
   assert.equal(result.status, 0, result.output);
   assert.equal(result.report.success, true, result.output);
   assert.equal(result.report.stages[0].passedTests, 1);
@@ -25,7 +25,6 @@ test('a wrong initial subscription oracle is rejected against real App', () => {
 
 [
   'app-message-json-failure',
-  'app-best-missing-failure',
   'app-prices-shape-failure',
 ].forEach((name) => {
   test(`${name} contains malformed input and recovers without resubscribing`, () => {

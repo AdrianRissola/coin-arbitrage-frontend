@@ -57,10 +57,7 @@ test('brand link sends the same lowercase request as the actual arbitrage navbar
   ]);
 });
 
-test.each([
-  ['Best Arbitrage', requests.websocket.best],
-  ['Markets', requests.websocket.markets],
-])(
+test.each([['Markets', requests.websocket.markets]])(
   'actual %s navigation emits its exact shared request, with no invented fields',
   async (link, request) => {
     const app = createApp();
@@ -116,21 +113,21 @@ test('a newly selected uppercase ticker response updates actual App heading, opp
 
 test('changing selection while connecting sends only the latest desired request on open', async () => {
   const app = createApp();
-  userEvent.click(screen.getByRole('link', { name: 'Best Arbitrage' }));
+  userEvent.click(screen.getByRole('link', { name: 'Markets' }));
   expect(app.socket.sent).toEqual([]);
   await app.open();
-  expect(app.socket.sent.map(JSON.parse)).toEqual([requests.websocket.best]);
+  expect(app.socket.sent.map(JSON.parse)).toEqual([requests.websocket.markets]);
 });
 
-test('repeated unacknowledged best requests are not deduplicated by the last sent request', async () => {
+test('repeated unacknowledged markets requests are not deduplicated by the last sent request', async () => {
   const app = createApp();
   await app.open();
-  userEvent.click(screen.getByRole('link', { name: 'Best Arbitrage' }));
-  userEvent.click(screen.getByRole('link', { name: 'Best Arbitrage' }));
+  userEvent.click(screen.getByRole('link', { name: 'Markets' }));
+  userEvent.click(screen.getByRole('link', { name: 'Markets' }));
   expect(app.socket.sent.map(JSON.parse)).toEqual([
     requests.websocket.initial,
-    requests.websocket.best,
-    requests.websocket.best,
+    requests.websocket.markets,
+    requests.websocket.markets,
   ]);
 });
 

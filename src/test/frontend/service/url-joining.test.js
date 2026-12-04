@@ -1,66 +1,53 @@
 const { loadService } = require('../support/service-harness');
-const history = require('../../fixtures/contracts/v1/historical-arbitrages.json');
+const { candidates } = require('../support/ui-fixtures');
 const tickers = require('../../fixtures/contracts/v1/available-tickers.json');
 
 test.each([
   [
-    'ArbitrageService',
+    'CandidateService',
     'http://127.0.0.1:1',
-    'http://127.0.0.1:1coin-arbitrage/crypto/historical-arbitrages',
-    0,
-    history,
+    'http://127.0.0.1:1coin-arbitrage/crypto/arbitrage-candidates?window=168',
+    candidates(),
+    (service) => service.getCandidates({ windowHours: 168 }),
   ],
   [
-    'ArbitrageService',
+    'CandidateService',
     'http://127.0.0.1:1//',
-    'http://127.0.0.1:1//coin-arbitrage/crypto/historical-arbitrages',
-    0,
-    history,
-  ],
-  [
-    'HistoricalArbitrageService',
-    'http://127.0.0.1:1',
-    'http://127.0.0.1:1coin-arbitrage/crypto/historical-arbitrages?tickers[]=BTC-USDT',
-    1,
-    history,
-  ],
-  [
-    'HistoricalArbitrageService',
-    'http://127.0.0.1:1//',
-    'http://127.0.0.1:1//coin-arbitrage/crypto/historical-arbitrages?tickers[]=BTC-USDT',
-    1,
-    history,
+    'http://127.0.0.1:1//coin-arbitrage/crypto/arbitrage-candidates?window=168',
+    candidates(),
+    (service) => service.getCandidates({ windowHours: 168 }),
   ],
   [
     'MarketService',
     'http://127.0.0.1:1',
     'http://127.0.0.1:1coin-arbitrage/crypto/available-tickers',
-    2,
     tickers,
+    null,
   ],
   [
     'MarketService',
     'http://127.0.0.1:1//',
     'http://127.0.0.1:1//coin-arbitrage/crypto/available-tickers',
-    2,
     tickers,
+    null,
   ],
 ])(
   '%s retains literal endpoint concatenation for %s',
-  async (name, base, uri, storageCount, data) => {
+  async (name, base, uri, data, invoke) => {
     process.env.REACT_APP_API_REST_ENDPOINT = base;
-    const lease = loadService(name, [{ uri, data }], storageCount);
-    if (storageCount) await lease.waitForImports();
-    else await lease.service.getHistoricalArbitrages();
+    const lease = loadService(name, [{ uri, data }], invoke ? 0 : 2);
+    if (invoke) await invoke(lease.service);
+    else await lease.waitForImports();
     expect(lease.calls[0].uri).toBe(uri);
     expect(lease.calls[0].method).toBe('get');
   }
 );
 
 test('the endpoint is captured at module import rather than reread for each call', async () => {
-  const uri = 'http://127.0.0.1:1/coin-arbitrage/crypto/historical-arbitrages';
-  const lease = loadService('ArbitrageService', [{ uri, data: history }]);
+  const uri =
+    'http://127.0.0.1:1/coin-arbitrage/crypto/arbitrage-candidates?window=168';
+  const lease = loadService('CandidateService', [{ uri, data: candidates() }]);
   process.env.REACT_APP_API_REST_ENDPOINT = 'http://127.0.0.1:1/changed/';
-  await lease.service.getHistoricalArbitrages();
+  await lease.service.getCandidates({ windowHours: 168 });
   expect(lease.calls[0].uri).toBe(uri);
 });
