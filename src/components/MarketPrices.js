@@ -21,7 +21,7 @@ const MarketPrices = (props) => {
     const rows = (props.marketPrices ? [...props.marketPrices] : [])
         .map(marketPrice => ({
             ...marketPrice,
-            group: marketPrice.connected === false ? 2 : marketPrice.stale ? 1 : 0,
+            group: props.stableOrder ? 0 : marketPrice.connected === false ? 2 : marketPrice.stale ? 1 : 0,
         }))
         .sort((a, b) =>
             (a.group - b.group) ||

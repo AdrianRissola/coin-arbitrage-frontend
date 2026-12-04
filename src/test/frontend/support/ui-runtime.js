@@ -142,6 +142,8 @@ const loadViews = async () => {
       views = {
         ArbitrageView: require('../../../components/views/ArbitrageView')
           .default,
+        MarketOverviewView: require('../../../components/views/MarketOverviewView')
+          .default,
         CandidatesView: require('../../../components/views/CandidatesView')
           .default,
         MarketStatusView: require('../../../components/views/MarketStatusView')

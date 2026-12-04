@@ -4,7 +4,7 @@ import { getWebsocketEndpoint } from './params'
 import helper from "./helper";
 import Navbar from "./components/Navbar";
 import DarkModeButton from "./components/DarkModeButton";
-import { buildArbitrageView, buildCandidatesView, buildMarketStatusView } from "./components/views/ViewBuilder";
+import { buildArbitrageView, buildMarketOverviewView, buildCandidatesView, buildMarketStatusView } from "./components/views/ViewBuilder";
 import { useSnackbar } from 'notistack'
 
 const wsReadyState = Object.freeze({
@@ -15,6 +15,7 @@ const wsReadyState = Object.freeze({
 }) 
 
 
+const channelOf = selection => selection === 'overview' ? 'arbitrage' : selection;
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isTicker = value => typeof value === 'string' && value.split('-').length === 2 && value.split('-').every(Boolean);
 const isArbitrage = value => isRecord(value) && Array.isArray(value.transactions)
@@ -66,6 +67,9 @@ const App = () => {
   const [marketStatus, setMarketStatus] = useState(null)
   const [webSocketOnMessageEnabled, setWebSocketOnMessageEnabled] = useState(true)
   const [menuSelection, setMenuSelection] = useState('arbitrage');
+  const [arbitrageView, setArbitrageView] = useState('arbitrage');
+  const [depthHistory, setDepthHistory] = useState(helper.initialDepthHistory);
+  const rememberedTicker = useRef(null);
   const [webSocketRequest, setWebSocketRequest] = useState({ channel:"arbitrage", ticker:"BTC-USDT" });
   const streamState = useRef(null);
 
@@ -116,7 +120,7 @@ const App = () => {
     } catch {
       return;
     }
-    if (!isRecord(response) || menuSelection !== response.channel || !isValidFrame(response)) return;
+    if (!isRecord(response) || channelOf(menuSelection) !== response.channel || !isValidFrame(response)) return;
      
     if(response?.channel!=='prices') {
       setCurrentWsResponse({channel: response.channel, ticker: response.ticker})
@@ -136,11 +140,9 @@ const App = () => {
       if(response.marketPrices) {
         const ticker = Object.keys(response.marketPrices)[0];
         if(response.marketPrices[ticker]) {
-          setMarketPrices(
-            [
-              response.marketPrices[ticker].sort((mp1, mp2) => (mp1.market > mp2.market) ? 1 : ((mp2.market > mp1.market) ? -1 : 0))
-            ]
-          );
+          const sortedPrices = response.marketPrices[ticker].sort((mp1, mp2) => (mp1.market > mp2.market) ? 1 : ((mp2.market > mp1.market) ? -1 : 0));
+          setMarketPrices([sortedPrices]);
+          setDepthHistory(previous => helper.appendDepthSample(previous, ticker, sortedPrices, Date.now()));
           setMarketPriceChannelMessage(null);
         }
       } else {
@@ -177,9 +179,22 @@ const App = () => {
     }
   }, [enqueueSnackbar, ws, socketReadyState]);
 
+  const handleTickerSelected = (channelSubscription) => {
+    rememberedTicker.current = channelSubscription.ticker;
+    handleChangeChannelSubscriptionClick(channelSubscription);
+  }
+
+  const openArbitrageChannel = (view) => {
+    setMenuSelection(view);
+    setArbitrageView(view);
+    handleChangeChannelSubscriptionClick({channel: 'arbitrage', ticker: rememberedTicker.current || "btc-usdt"});
+  }
+
   const menuSelector = Object.freeze({
     arbitrage : () => {return buildArbitrageView(
-      {darkMode, ticker, arbitrages, handleChangeChannelSubscriptionClick, marketPrices })},
+      {darkMode, ticker, arbitrages, handleChangeChannelSubscriptionClick: handleTickerSelected, marketPrices })},
+    overview : () => {return buildMarketOverviewView(
+      {darkMode, ticker, handleChangeChannelSubscriptionClick: handleTickerSelected, marketPrices, depthSamples: depthHistory.samples })},
     opportunities: () => {return buildCandidatesView({darkMode})},
     markets: () => {return buildMarketStatusView(darkMode, marketStatus)}
   })
@@ -191,11 +206,10 @@ const App = () => {
         
       <Navbar darkMode = {darkMode}
         brandFunction = { ()=>{
-          setMenuSelection('arbitrage');
-          handleChangeChannelSubscriptionClick({channel: 'arbitrage', ticker:"btc-usdt"})} }
-        arbitrageFunction = { ()=>{
-          setMenuSelection('arbitrage');
-          handleChangeChannelSubscriptionClick({channel: 'arbitrage', ticker:"btc-usdt"})} }
+          rememberedTicker.current = null;
+          openArbitrageChannel('arbitrage')} }
+        arbitrageFunction = { ()=>{ openArbitrageChannel('arbitrage')} }
+        overviewFunction = { ()=>{ openArbitrageChannel('overview')} }
         opportunitiesFunction = { ()=>{
           setMenuSelection('opportunities');
           setWebSocketOnMessageEnabled(false);
@@ -220,7 +234,7 @@ const App = () => {
 
       <div style={{ marginLeft:"1rem", marginRight:"1rem" }}>
 
-        { menuSelector[currentWsResponse.channel || menuSelection]() }
+        { menuSelector[currentWsResponse.channel === 'arbitrage' ? arbitrageView : (currentWsResponse.channel || menuSelection)]() }
 
       </div>
       
