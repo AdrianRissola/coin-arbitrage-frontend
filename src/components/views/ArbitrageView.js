@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import MarketFilter from "../filters/MarketFilter";
 import MarketPrices from "../MarketPrices";
+import OrderBookDepth from "../OrderBookDepth";
 import MinProfitFilter from "../filters/MinProfitFilter";
 import RowFilter from "../filters/RowFilter";
 import TickerButtons from "../TickerButtons";
@@ -221,9 +222,14 @@ const ArbitrageView = (props)=> {
                         darkMode = {darkMode}
                     />
                 </section>
-                <aside className="arbitrage-prices-panel" aria-label="Market prices">
-                    <MarketPrices ticker={ticker} marketPrices={marketPrices} darkMode = {darkMode}/>
-                </aside>
+                <div className="arbitrage-side-column">
+                    <aside className="arbitrage-prices-panel" aria-label="Market prices">
+                        <MarketPrices ticker={ticker} marketPrices={marketPrices} darkMode = {darkMode}/>
+                    </aside>
+                    <aside className="arbitrage-prices-panel" aria-label="Order book depth">
+                        <OrderBookDepth ticker={ticker} marketPrices={marketPrices} darkMode = {darkMode}/>
+                    </aside>
+                </div>
             </div>
         </>
     )

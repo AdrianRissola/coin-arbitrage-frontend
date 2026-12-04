@@ -15,6 +15,13 @@
   align-content: start;
 }
 
+.arbitrage-side-column {
+  min-width: 0;
+  width: 400px;
+  max-width: 100%;
+  align-self: start;
+}
+
 .arbitrage-prices-panel {
   min-width: 0;
   width: 400px;
@@ -25,6 +32,10 @@
 @media (max-width: 900px) {
   .arbitrage-page-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .arbitrage-side-column {
+    width: 100%;
   }
 
   .arbitrage-prices-panel {
