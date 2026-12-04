@@ -19,6 +19,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:lint -- --max-warnings 0
+      - name: Production build
+        # Same command Render runs. CI=false: existing lint/CSS warnings must not fail the job; compile errors still do.
+        run: npm run build
+        env:
+          CI: 'false'
       - name: Execute Offline Consumer Profiles
         run: npm run test:ci -- --report-dir "$RUNNER_TEMP/frontend-regression"
       - name: Retain Regression Evidence
