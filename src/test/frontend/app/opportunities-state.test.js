@@ -52,8 +52,6 @@ test('returning from opportunities resumes stream consumption through actual nav
   expect(screen.getAllByText('NotAvailable').length).toBeGreaterThan(0);
   expect(app.socket.sent.map(JSON.parse)).toEqual([
     requests.websocket.initial,
-    requests.websocket.navbar,
-    requests.websocket.initial,
   ]);
   expect(
     screen.queryByRole('heading', { name: 'Opportunities' })

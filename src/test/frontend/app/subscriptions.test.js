@@ -35,26 +35,22 @@ test('shared arbitrage response reaches actual App state, view, cards and price 
   expect(screen.getAllByRole('table')).toHaveLength(5);
 });
 
-test('real navbar retains the lowercase arbitrage request', async () => {
+test('real navbar on the current ticker does not resend the default subscription', async () => {
   const app = createApp();
   await app.open();
+  await app.message(arbitrage);
   userEvent.click(screen.getByRole('link', { name: 'All Arbitrage' }));
-  expect(app.socket.sent.map(JSON.parse)).toEqual([
-    requests.websocket.initial,
-    requests.websocket.navbar,
-  ]);
+  expect(app.socket.sent.map(JSON.parse)).toEqual([requests.websocket.initial]);
 });
 
-test('brand link sends the same lowercase request as the actual arbitrage navbar item', async () => {
+test('brand link on the current ticker does not resend the default subscription', async () => {
   const app = createApp();
   await app.open();
+  await app.message(arbitrage);
   userEvent.click(
     screen.getByRole('link', { name: 'Real-Time Arbitrage Monitor' })
   );
-  expect(app.socket.sent.map(JSON.parse)).toEqual([
-    requests.websocket.initial,
-    requests.websocket.navbar,
-  ]);
+  expect(app.socket.sent.map(JSON.parse)).toEqual([requests.websocket.initial]);
 });
 
 test.each([['Markets', requests.websocket.markets]])(
