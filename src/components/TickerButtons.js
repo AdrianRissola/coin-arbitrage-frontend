@@ -10,7 +10,7 @@ const TickerButtons = (props) => {
       return (
         <React.Fragment key={ ticker.name }>
           <input onClick={ ()=>{ handleChangeChannelSubscriptionClick({channel: 'arbitrage', ticker: ticker.name}) } } 
-            type="radio" className="btn-check" name="btnradioTciker" defaultChecked={ticker.name==='BTC-USDT' ? true : false}
+            type="radio" className="btn-check" name="btnradioTciker" defaultChecked={ticker.name===(props.selectedTicker || 'BTC-USDT') ? true : false}
             id={ticker.name} autoComplete="off"
           />
           <Tooltip title={ticker.description} placement="bottom" arrow>

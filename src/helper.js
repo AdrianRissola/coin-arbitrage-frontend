@@ -35,10 +35,11 @@ const arbitrageNotAvailable = (currencyPair) => (
 
 const finitePositive = value => typeof value === 'number' && Number.isFinite(value) && value > 0;
 
-const topOfBookSizes = (marketPrices, unit = 'base') => {
+const topOfBookSizes = (marketPrices, unit = 'base', allowed = null) => {
     const included = [];
     const excluded = [];
     (marketPrices || []).forEach(row => {
+        if (allowed && !allowed.includes(row.market)) return;
         if (row.connected === false) return excluded.push({ market: row.market, reason: 'disconnected' });
         if (row.stale) return excluded.push({ market: row.market, reason: 'stale' });
         const notional = unit === 'quote';
@@ -83,7 +84,22 @@ const imbalanceRuns = (samples, key, maxGapMs) => {
     return runs;
 };
 
-const helper = { ageLabel, arbitrageNotAvailable, topOfBookSizes, imbalanceRuns };
+const DEPTH_WINDOW_MS = 120000;
+const DEPTH_MIN_GAP_MS = 800;
 
-export { ageLabel, arbitrageNotAvailable, topOfBookSizes, imbalanceRuns };
+const appendDepthSample = (history, ticker, quotes, now) => {
+    const base = history && history.ticker === ticker ? history.samples : [];
+    const last = base[base.length - 1];
+    if (last && now - last.t < DEPTH_MIN_GAP_MS) return history;
+    return {
+        ticker,
+        samples: [...base.filter(sample => sample.t > now - DEPTH_WINDOW_MS), { t: now, quotes }],
+    };
+};
+
+const initialDepthHistory = { ticker: null, samples: [] };
+
+const helper = { ageLabel, arbitrageNotAvailable, topOfBookSizes, imbalanceRuns, appendDepthSample, initialDepthHistory };
+
+export { ageLabel, arbitrageNotAvailable, topOfBookSizes, imbalanceRuns, appendDepthSample, initialDepthHistory, DEPTH_WINDOW_MS, DEPTH_MIN_GAP_MS };
 export default helper;
