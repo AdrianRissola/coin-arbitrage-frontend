@@ -25,7 +25,11 @@ const buildMarketOverviewView = (props) => props.marketPrices ?
         depthSamples = { props.depthSamples }
     /> : null;
 
-const buildCandidatesView = (props) => <CandidatesView darkMode = { props.darkMode } />
+const buildCandidatesView = (props) => <CandidatesView
+    darkMode = { props.darkMode }
+    initial = { props.initial }
+    onFiltersChange = { props.onFiltersChange }
+/>
 
 const buildMarketStatusView = (darkMode, marketStatus) => <MarketStatusView
     darkMode = { darkMode }

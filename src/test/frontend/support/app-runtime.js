@@ -189,6 +189,7 @@ const prepareApps = async () => {
         return mounted.container;
       },
       mount: () => {
+        window.history.replaceState(null, '', options.initialPath || '/');
         mounted = render(element());
         return mounted;
       },
