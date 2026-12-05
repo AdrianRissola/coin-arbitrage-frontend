@@ -77,7 +77,10 @@ const App = () => {
     streamState.current = {webSocketRequest, webSocketOnMessageEnabled, menuSelection};
   }, [webSocketRequest, webSocketOnMessageEnabled, menuSelection]);
 
-  const isCurrentSubscription = (channelSubscription) => currentWsResponse.channel === channelSubscription.channel && currentWsResponse.ticker === channelSubscription.ticker
+  const isCurrentSubscription = (channelSubscription) =>
+    channelSubscription.ticker !== undefined
+    && webSocketRequest.channel === channelSubscription.channel
+    && webSocketRequest.ticker === channelSubscription.ticker
   
   // const isConnecting = ws => ws.readyState === ws.CONNECTING
   const isOpen = ws => ws.readyState === ws.OPEN
@@ -187,7 +190,7 @@ const App = () => {
   const openArbitrageChannel = (view) => {
     setMenuSelection(view);
     setArbitrageView(view);
-    handleChangeChannelSubscriptionClick({channel: 'arbitrage', ticker: rememberedTicker.current || "btc-usdt"});
+    handleChangeChannelSubscriptionClick({channel: 'arbitrage', ticker: rememberedTicker.current || "BTC-USDT"});
   }
 
   const menuSelector = Object.freeze({

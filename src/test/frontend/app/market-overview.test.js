@@ -33,18 +33,18 @@ test('the Monitor menu offers a Market overview entry next to All Arbitrage', as
   expect(overviewLink()).toBeInTheDocument();
 });
 
-test('Market overview re-uses the shared arbitrage subscription request', async () => {
+test('Market overview re-uses the shared arbitrage subscription without resending it', async () => {
   const app = createApp();
   await app.open();
   userEvent.click(overviewLink());
-  expect(sent(app)).toEqual([requests.websocket.initial, requests.websocket.navbar]);
+  expect(sent(app)).toEqual([requests.websocket.initial]);
 });
 
 test('frames keep flowing to the overview: prices and top-of-book appear, arbitrage cards do not', async () => {
   const app = createApp();
   await app.open();
   userEvent.click(overviewLink());
-  await app.message(sizedFrame(undefined, 'btc-usdt'));
+  await app.message(sizedFrame(undefined, 'BTC-USDT'));
   expect(
     await screen.findByRole('heading', { name: 'BTC-USDT Market Overview' })
   ).toBeInTheDocument();
@@ -102,11 +102,11 @@ test('the brand link resets to the default ticker and forgets the remembered one
   await settled();
   userEvent.click(screen.getByText('BTC-USD', { selector: 'label' }));
   userEvent.click(screen.getByRole('link', { name: 'Real-Time Arbitrage Monitor' }));
-  expect(sent(app).at(-1)).toEqual(requests.websocket.navbar);
+  expect(sent(app).at(-1)).toEqual(requests.websocket.initial);
   await settled();
   userEvent.click(screen.getByRole('link', { name: 'Markets' }));
   userEvent.click(overviewLink());
-  expect(sent(app).at(-1)).toEqual(requests.websocket.navbar);
+  expect(sent(app).at(-1)).toEqual(requests.websocket.initial);
   await settled();
 });
 
@@ -137,9 +137,9 @@ describe('trend history kept by App', () => {
     const app = createApp();
     await app.open();
     userEvent.click(overviewLink());
-    await app.message(sizedFrame(undefined, 'btc-usdt'));
+    await app.message(sizedFrame(undefined, 'BTC-USDT'));
     now += 1500;
-    await app.message(sizedFrame(undefined, 'btc-usdt'));
+    await app.message(sizedFrame(undefined, 'BTC-USDT'));
     expect(await screen.findByTestId('trend-run')).toBeInTheDocument();
     userEvent.click(screen.getByRole('link', { name: 'All Arbitrage' }));
     expect(screen.queryByTestId('trend-run')).not.toBeInTheDocument();
@@ -152,9 +152,9 @@ describe('trend history kept by App', () => {
     const app = createApp();
     await app.open();
     userEvent.click(overviewLink());
-    await app.message(sizedFrame(undefined, 'btc-usdt'));
+    await app.message(sizedFrame(undefined, 'BTC-USDT'));
     now += 200;
-    await app.message(sizedFrame(undefined, 'btc-usdt'));
+    await app.message(sizedFrame(undefined, 'BTC-USDT'));
     expect(await screen.findAllByTestId('trend-point')).toHaveLength(1);
     expect(screen.queryByTestId('trend-run')).not.toBeInTheDocument();
     await settled();
