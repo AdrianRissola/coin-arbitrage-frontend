@@ -1,4 +1,4 @@
-exports.ageLabel = (timestamp, now = Date.now()) => {
+const ageLabel = (timestamp, now = Date.now()) => {
     if (!timestamp) return null;
     const seconds = Math.max(0, Math.round((now - timestamp) / 1000));
     if (seconds < 60) return `${seconds}s ago`;
@@ -7,7 +7,7 @@ exports.ageLabel = (timestamp, now = Date.now()) => {
     return `${Math.round(minutes / 60)}h ago`;
 };
 
-exports.arbitrageNotAvailable = (currencyPair) => (
+const arbitrageNotAvailable = (currencyPair) => (
     {
         "arbitrage_not_available": {
             message: `Arbitrage not available for: ${currencyPair}`,
@@ -35,7 +35,7 @@ exports.arbitrageNotAvailable = (currencyPair) => (
 
 const finitePositive = value => typeof value === 'number' && Number.isFinite(value) && value > 0;
 
-exports.topOfBookSizes = (marketPrices, unit = 'base') => {
+const topOfBookSizes = (marketPrices, unit = 'base') => {
     const included = [];
     const excluded = [];
     (marketPrices || []).forEach(row => {
@@ -67,7 +67,7 @@ exports.topOfBookSizes = (marketPrices, unit = 'base') => {
     };
 };
 
-exports.imbalanceRuns = (samples, key, maxGapMs) => {
+const imbalanceRuns = (samples, key, maxGapMs) => {
     const runs = [];
     let current = null;
     let previous = null;
@@ -82,3 +82,8 @@ exports.imbalanceRuns = (samples, key, maxGapMs) => {
     });
     return runs;
 };
+
+const helper = { ageLabel, arbitrageNotAvailable, topOfBookSizes, imbalanceRuns };
+
+export { ageLabel, arbitrageNotAvailable, topOfBookSizes, imbalanceRuns };
+export default helper;
