@@ -116,6 +116,19 @@ const Arbitrage = (props)=> {
                             : null
                         }
                         {
+                            displayedArbitrage.evaluable === false ?
+                            <tr>
+                                <td
+                                    style={{ textAlign: "center", fontSize: "75%", fontWeight: "bold", color: "#f6465d" }}
+                                    colSpan="3"
+                                    title="The two quotes were not observed at the same time; the sampler would not count this spread"
+                                >
+                                    not simultaneous · {(displayedArbitrage.skewMs / 1000).toLocaleString(navigator.language, {maximumFractionDigits: 1})}s apart
+                                </td>
+                            </tr>
+                            : null
+                        }
+                        {
                             displayedArbitrage.date ?
                             <tr>
                                 <td style = {{textAlign:"center", fontSize:"75%", opacity:0.65}} colSpan="3" title={displayedArbitrage.date}>

@@ -21,6 +21,21 @@ test('the real arbitrage card displays the independent literal percentage', () =
   expect(screen.getByText('56.3% USDT')).toBeInTheDocument();
 });
 
+test('a card flagged non-simultaneous says how far apart its quotes are', () => {
+  render(
+    <Arbitrage
+      header="BTC-USDT"
+      arbitrage={{ ...opportunity(), evaluable: false, skewMs: 3400 }}
+    />
+  );
+  expect(screen.getByText('not simultaneous · 3.4s apart')).toBeInTheDocument();
+});
+
+test('a card without the flag shows no simultaneity warning', () => {
+  render(<Arbitrage header="BTC-USDT" arbitrage={opportunity()} />);
+  expect(screen.queryByText(/not simultaneous/)).not.toBeInTheDocument();
+});
+
 test('full card exposes BUY/SELL fields, literal unit profit and supplied secondary heading', () => {
   render(
     <Arbitrage
