@@ -21,6 +21,58 @@ test('the real arbitrage card displays the independent literal percentage', () =
   expect(screen.getByText('56.3% USDT')).toBeInTheDocument();
 });
 
+test('a card the sampler would not record lists every reason with its numbers', () => {
+  render(
+    <Arbitrage
+      header="BTC-USDT"
+      arbitrage={{
+        ...opportunity(),
+        sampler: {
+          recorded: false,
+          reasons: [
+            { type: 'stale', market: 'Kraken', ageMs: 75000, limit: 'maxAge', limitMs: 60000 },
+            { type: 'stale', market: 'Okex', ageMs: 6000, limit: 'ttl', limitMs: 5000 },
+            { type: 'skew', skewMs: 3400, limitMs: 2000 },
+            { type: 'belowFloor', pct: 0.04, floorPct: 0.05 },
+          ],
+        },
+      }}
+    />
+  );
+  expect(screen.getByText('not recorded by sampler')).toBeInTheDocument();
+  expect(screen.getByText('Kraken quote 75s old (limit 60s)')).toBeInTheDocument();
+  expect(screen.getByText('Okex quote 6s old (limit 5s, exchange TTL)')).toBeInTheDocument();
+  expect(screen.getByText('quotes 3.4s apart (limit 2s)')).toBeInTheDocument();
+  expect(screen.getByText('below the 0.05% sampler floor')).toBeInTheDocument();
+});
+
+test('data-quality reasons are emphasised while the spread floor stays muted', () => {
+  render(
+    <Arbitrage
+      header="BTC-USDT"
+      arbitrage={{
+        ...opportunity(),
+        sampler: {
+          recorded: false,
+          reasons: [
+            { type: 'skew', skewMs: 3400, limitMs: 2000 },
+            { type: 'belowFloor', pct: 0.04, floorPct: 0.05 },
+          ],
+        },
+      }}
+    />
+  );
+  expect(screen.getByText('quotes 3.4s apart (limit 2s)')).toHaveStyle({ fontWeight: 'bold' });
+  expect(screen.getByText('below the 0.05% sampler floor')).not.toHaveStyle({
+    fontWeight: 'bold',
+  });
+});
+
+test('a card without a sampler verdict shows no warning', () => {
+  render(<Arbitrage header="BTC-USDT" arbitrage={opportunity()} />);
+  expect(screen.queryByText(/not recorded by sampler/)).not.toBeInTheDocument();
+});
+
 test('full card exposes BUY/SELL fields, literal unit profit and supplied secondary heading', () => {
   render(
     <Arbitrage

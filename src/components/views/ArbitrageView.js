@@ -6,16 +6,19 @@ import RowFilter from "../filters/RowFilter";
 import TickerSelector from "../TickerSelector";
 import MarketsArbitrage from "../MarketsArbitrage";
 import MarketsComboBoxFilter from "../filters/MarketsCheckboxDropdownFilter";
+import SamplerParityFilter from "../filters/SamplerParityFilter";
 
 const ArbitrageView = (props)=> {
     const [marketFilter, setMarketFilter] = useState("");
     const [marketsFilter, setMarketsFilter] = useState([]);
     const [minProfitFilter, setMinProfitFilter] = useState(0);
+    const [hideUnrecorded, setHideUnrecorded] = useState(false);
     const ticker = props.ticker;
     const handleChangeChannelSubscriptionClick = props.handleChangeChannelSubscriptionClick;
     const arbitrages = props.arbitrages;
     const marketPrices = props.marketPrices;
     const darkMode = props.darkMode;
+    const unrecordedCount = Object.values(arbitrages || {}).filter(arbitrage => arbitrage.sampler).length;
 
     const getArbitrageFilters = () => {
         return (
@@ -28,6 +31,10 @@ const ArbitrageView = (props)=> {
             />,
             <MarketsComboBoxFilter darkMode = { darkMode } onClickFunction = { setMarketsFilter }
                 marketsFilter = { marketsFilter } buttonText = { "Markets"} styleWidth = {"100px"}
+            />,
+            <SamplerParityFilter darkMode = { darkMode } hideUnrecorded = { hideUnrecorded }
+                hideUnrecordedSetFunction = { setHideUnrecorded } unrecordedCount = { unrecordedCount }
+                styleWidth = {"290px"}
             />
           ]
         )  
@@ -55,6 +62,8 @@ const ArbitrageView = (props)=> {
                         marketFilter = {marketFilter}
                         marketsFilter = {marketsFilter}
                         minProfitFilter = {minProfitFilter}
+                        hideUnrecorded = {hideUnrecorded}
+                        ticker = {ticker}
                         darkMode = {darkMode}
                     />
                 </section>

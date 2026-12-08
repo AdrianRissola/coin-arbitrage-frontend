@@ -116,6 +116,29 @@ const Arbitrage = (props)=> {
                             : null
                         }
                         {
+                            displayedArbitrage.sampler ?
+                            <tr>
+                                <td
+                                    style={{ textAlign: "center", fontSize: "75%" }}
+                                    colSpan="3"
+                                    title="The sampler would not record this spread"
+                                >
+                                    <div style={{ opacity: 0.65 }}>not recorded by sampler</div>
+                                    {displayedArbitrage.sampler.reasons.map(reason =>
+                                        <div
+                                            key={reason.type + (reason.market || "")}
+                                            style={reason.type === "belowFloor"
+                                                ? { opacity: 0.65 }
+                                                : { fontWeight: "bold", color: "#f6465d" }}
+                                        >
+                                            {helper.samplerReasonLabel(reason)}
+                                        </div>
+                                    )}
+                                </td>
+                            </tr>
+                            : null
+                        }
+                        {
                             displayedArbitrage.date ?
                             <tr>
                                 <td style = {{textAlign:"center", fontSize:"75%", opacity:0.65}} colSpan="3" title={displayedArbitrage.date}>

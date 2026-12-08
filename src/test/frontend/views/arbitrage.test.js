@@ -67,6 +67,58 @@ test('real view resolves metadata into filters, ticker choices, cards and a pric
   ]);
 });
 
+const flagged = (arbitrage) => ({
+  ...arbitrage,
+  sampler: {
+    recorded: false,
+    reasons: [{ type: 'belowFloor', pct: 0.04, floorPct: 0.05 }],
+  },
+});
+
+test('the sampler toggle counts flagged spreads, hides them and re-chooses the best card', async () => {
+  installTransport();
+  const arbitrages = pairMap();
+  arbitrages['Alpha-Gamma'] = flagged(arbitrages['Alpha-Gamma']);
+  const { container } = render(
+    <views.ArbitrageView {...props()} arbitrages={arbitrages} />
+  );
+  await screen.findByText('Alpha-Gamma');
+  const toggle = screen.getByLabelText('Hide unrecorded by sampler (1)');
+  expect(toggle).not.toBeChecked();
+  expect(headers(container)).toEqual([
+    'Best Arbitrage',
+    'Alpha-Beta',
+    'Alpha-Gamma',
+    'Beta-Gamma',
+  ]);
+  expect(screen.getAllByText('not recorded by sampler')).toHaveLength(2);
+  userEvent.click(toggle);
+  expect(headers(container)).toEqual(['Best Arbitrage', 'Alpha-Beta', 'Beta-Gamma']);
+  expect(screen.queryByText('not recorded by sampler')).not.toBeInTheDocument();
+  userEvent.click(toggle);
+  expect(headers(container)).toHaveLength(4);
+});
+
+test('hiding every flagged spread leaves an explicit empty best card', async () => {
+  installTransport();
+  const arbitrages = Object.fromEntries(
+    Object.entries(pairMap()).map(([key, value]) => [key, flagged(value)])
+  );
+  const { container } = render(
+    <views.ArbitrageView {...props()} arbitrages={arbitrages} />
+  );
+  await screen.findByText('Alpha-Gamma');
+  userEvent.click(screen.getByLabelText('Hide unrecorded by sampler (3)'));
+  expect(headers(container)).toEqual([
+    'No arbitrage the sampler would record for: BTC-USDT',
+  ]);
+  expect(screen.getByText(/3 spread\(s\) are hidden/)).toBeInTheDocument();
+  expect(screen.queryByText('Non Profitable')).not.toBeInTheDocument();
+  expect(screen.queryByText('NotAvailable')).not.toBeInTheDocument();
+  userEvent.click(screen.getByLabelText('Hide unrecorded by sampler (3)'));
+  expect(headers(container)[0]).toBe('Best Arbitrage');
+});
+
 test('market and exact percentage boundaries affect pair cards but never filter away best', async () => {
   installTransport();
   const { container } = render(<views.ArbitrageView {...props()} />);
