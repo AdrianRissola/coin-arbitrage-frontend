@@ -91,7 +91,10 @@ const MonitorApp = () => {
     streamState.current = {webSocketRequest, webSocketOnMessageEnabled, menuSelection};
   }, [webSocketRequest, webSocketOnMessageEnabled, menuSelection]);
 
-  const isCurrentSubscription = (channelSubscription) => webSocketRequest.channel === channelSubscription.channel && webSocketRequest.ticker === channelSubscription.ticker
+  const isCurrentSubscription = (channelSubscription) =>
+    channelSubscription.ticker !== undefined
+    && webSocketRequest.channel === channelSubscription.channel
+    && webSocketRequest.ticker === channelSubscription.ticker
   
   // const isConnecting = ws => ws.readyState === ws.CONNECTING
   const isOpen = ws => ws.readyState === ws.OPEN
@@ -193,6 +196,8 @@ const MonitorApp = () => {
     }
   }, [enqueueSnackbar, ws, socketReadyState]);
 
+  const lastHandledLocation = useRef(null);
+
   useEffect(() => {
     const route = routeOf(location.pathname);
     if (!route || ((route.selection === 'arbitrage' || route.selection === 'overview') && !route.ticker)) {
@@ -200,6 +205,9 @@ const MonitorApp = () => {
       navigate(monitorPath(view, rememberedTicker.current || DEFAULT_TICKER), { replace: true });
       return;
     }
+    const locationKey = `${location.pathname}${location.search}`;
+    if (lastHandledLocation.current === locationKey) return;
+    lastHandledLocation.current = locationKey;
     if (route.selection === 'opportunities') {
       setMenuSelection('opportunities');
       setWebSocketOnMessageEnabled(false);
