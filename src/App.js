@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
+import { BrowserRouter, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import './App.scss';
 import { getWebsocketEndpoint } from './params'
 import helper from "./helper";
@@ -16,6 +17,16 @@ const wsReadyState = Object.freeze({
 
 
 const channelOf = selection => selection === 'overview' ? 'arbitrage' : selection;
+const DEFAULT_TICKER = 'BTC-USDT';
+const routeOf = pathname => {
+  const [section, view, ticker] = pathname.split('/').filter(Boolean);
+  if (section === 'monitor' && (view === 'arbitrage' || view === 'overview'))
+    return { selection: view, ticker: ticker ? decodeURIComponent(ticker) : null };
+  if (section === 'opportunities') return { selection: 'opportunities' };
+  if (section === 'markets') return { selection: 'markets' };
+  return null;
+};
+const monitorPath = (view, ticker) => `/monitor/${view}/${encodeURIComponent(ticker)}`;
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isTicker = value => typeof value === 'string' && value.split('-').length === 2 && value.split('-').every(Boolean);
 const isArbitrage = value => isRecord(value) && Array.isArray(value.transactions)
@@ -44,7 +55,10 @@ const isValidFrame = response => {
   return true;
 };
 
-const App = () => {
+const MonitorApp = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [ws, setWs] = useState(null);
   const [socketGeneration, setSocketGeneration] = useState(0);
   const socketRef = useRef(null);
@@ -182,15 +196,43 @@ const App = () => {
     }
   }, [enqueueSnackbar, ws, socketReadyState]);
 
+  const lastHandledLocation = useRef(null);
+
+  useEffect(() => {
+    const route = routeOf(location.pathname);
+    if (!route || ((route.selection === 'arbitrage' || route.selection === 'overview') && !route.ticker)) {
+      const view = route && route.selection === 'overview' ? 'overview' : 'arbitrage';
+      navigate(monitorPath(view, rememberedTicker.current || DEFAULT_TICKER), { replace: true });
+      return;
+    }
+    const locationKey = `${location.pathname}${location.search}`;
+    if (lastHandledLocation.current === locationKey) return;
+    lastHandledLocation.current = locationKey;
+    if (route.selection === 'opportunities') {
+      setMenuSelection('opportunities');
+      setWebSocketOnMessageEnabled(false);
+      setCurrentWsResponse({ channel: null, ticker: null });
+      return;
+    }
+    if (route.selection === 'markets') {
+      setMenuSelection('markets');
+      handleChangeChannelSubscriptionClick({ channel: 'Markets' });
+      return;
+    }
+    rememberedTicker.current = route.ticker;
+    setMenuSelection(route.selection);
+    setArbitrageView(route.selection);
+    handleChangeChannelSubscriptionClick({ channel: 'arbitrage', ticker: route.ticker });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location, navigate]);
+
   const handleTickerSelected = (channelSubscription) => {
     rememberedTicker.current = channelSubscription.ticker;
-    handleChangeChannelSubscriptionClick(channelSubscription);
-  }
-
-  const openArbitrageChannel = (view) => {
-    setMenuSelection(view);
-    setArbitrageView(view);
-    handleChangeChannelSubscriptionClick({channel: 'arbitrage', ticker: rememberedTicker.current || "BTC-USDT"});
+    const route = routeOf(location.pathname);
+    if (route && route.selection === arbitrageView && route.ticker === channelSubscription.ticker)
+      handleChangeChannelSubscriptionClick(channelSubscription);
+    else
+      navigate(monitorPath(arbitrageView, channelSubscription.ticker));
   }
 
   const menuSelector = Object.freeze({
@@ -198,7 +240,21 @@ const App = () => {
       {darkMode, ticker, arbitrages, handleChangeChannelSubscriptionClick: handleTickerSelected, marketPrices })},
     overview : () => {return buildMarketOverviewView(
       {darkMode, ticker, handleChangeChannelSubscriptionClick: handleTickerSelected, marketPrices, depthSamples: depthHistory.samples })},
-    opportunities: () => {return buildCandidatesView({darkMode})},
+    opportunities: () => {return buildCandidatesView({darkMode,
+      initial: {
+        windowHours: Number(searchParams.get('window')) || undefined,
+        minPct: Number(searchParams.get('minPct')) || undefined,
+        groupBy: searchParams.get('groupBy') || undefined,
+        ticker: searchParams.get('ticker') || undefined,
+      },
+      onFiltersChange: filters => setSearchParams(
+        Object.fromEntries(Object.entries({
+          window: filters.window, minPct: filters.minPct,
+          groupBy: filters.groupBy, ticker: filters.ticker,
+        }).filter(([, value]) => value !== undefined && value !== null && value !== '')),
+        { replace: true }
+      ),
+    })},
     markets: () => {return buildMarketStatusView(darkMode, marketStatus)}
   })
 
@@ -208,18 +264,12 @@ const App = () => {
  
         
       <Navbar darkMode = {darkMode}
-        brandFunction = { ()=>{
-          rememberedTicker.current = null;
-          openArbitrageChannel('arbitrage')} }
-        arbitrageFunction = { ()=>{ openArbitrageChannel('arbitrage')} }
-        overviewFunction = { ()=>{ openArbitrageChannel('overview')} }
-        opportunitiesFunction = { ()=>{
-          setMenuSelection('opportunities');
-          setWebSocketOnMessageEnabled(false);
-          setCurrentWsResponse({channel: null, ticker: null})} }
-        marketsFunction = { ()=>{
-          setMenuSelection('markets');
-          handleChangeChannelSubscriptionClick({channel: 'Markets'})} }
+        brandFunction = { ()=>{ rememberedTicker.current = null } }
+        brandPath = { monitorPath('arbitrage', DEFAULT_TICKER) }
+        arbitragePath = { monitorPath('arbitrage', rememberedTicker.current || DEFAULT_TICKER) }
+        overviewPath = { monitorPath('overview', rememberedTicker.current || DEFAULT_TICKER) }
+        opportunitiesPath = "/opportunities"
+        marketsPath = "/markets"
         darkModeButton = { {component: DarkModeButton, darkMode: darkMode, darkModeSetFunction: setDarkMode} }
       />
       
@@ -244,5 +294,11 @@ const App = () => {
     </div>
   )
 };
+
+const App = () => (
+  <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MonitorApp />
+  </BrowserRouter>
+);
 
 export default App;

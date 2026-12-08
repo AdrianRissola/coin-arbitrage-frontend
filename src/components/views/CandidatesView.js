@@ -106,10 +106,10 @@ const CandidatesView = (props) => {
     const darkMode = props.darkMode;
     const [data, setData] = useState(null);
     const [error, setError] = useState(null);
-    const [windowHours, setWindowHours] = useState(168);
-    const [minPct, setMinPct] = useState(0.1);
-    const [groupBy, setGroupBy] = useState("route");
-    const [tickerFilter, setTickerFilter] = useState("");
+    const [windowHours, setWindowHours] = useState(props.initial?.windowHours || 168);
+    const [minPct, setMinPct] = useState(props.initial?.minPct || 0.1);
+    const [groupBy, setGroupBy] = useState(props.initial?.groupBy || "route");
+    const [tickerFilter, setTickerFilter] = useState(props.initial?.ticker || "");
     const [selected, setSelected] = useState(null);
     const [detail, setDetail] = useState(null);
     const [detailLoading, setDetailLoading] = useState(false);
@@ -132,14 +132,16 @@ const CandidatesView = (props) => {
     }, []);
 
     React.useEffect(() => {
-        load({ window: windowHours, minPct, groupBy });
+        load({ window: windowHours, minPct, groupBy, ticker: tickerFilter.trim() });
     }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const applyFilters = (overrides = {}) => {
+        const filters = { window: windowHours, minPct, groupBy, ticker: tickerFilter.trim(), ...overrides };
         setData(null);
         setSelected(null);
         setDetail(null);
-        load({ window: windowHours, minPct, groupBy, ticker: tickerFilter.trim(), ...overrides });
+        if (props.onFiltersChange) props.onFiltersChange(filters);
+        load(filters);
     };
 
     const selectWindow = (hours) => {

@@ -94,14 +94,12 @@ test('a wrong arbitrage ticker retains the previously displayed records and pric
   expect(screen.queryByText('Ignored')).not.toBeInTheDocument();
 });
 
-test('a case-variant ticker frame after a navbar click does not refresh visible prices', async () => {
-  const app = createApp();
+test('uppercase responses after a lowercase ticker URL do not refresh visible prices', async () => {
+  const app = createApp({ initialPath: '/monitor/arbitrage/btc-usdt' });
   await app.open();
-  await app.message(arbitrage);
-  userEvent.click(screen.getByRole('link', { name: 'All Arbitrage' }));
+  await app.message({ ...clone(arbitrage), ticker: 'btc-usdt' });
   await app.message({
     ...clone(arbitrage),
-    ticker: 'btc-usdt',
     marketPrices: { 'BTC-USDT': [{ market: 'Ignored', price: 999 }] },
   });
   expect(screen.queryByText('Ignored')).not.toBeInTheDocument();

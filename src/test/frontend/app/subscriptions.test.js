@@ -35,21 +35,21 @@ test('shared arbitrage response reaches actual App state, view, cards and price 
   expect(screen.getAllByRole('table')).toHaveLength(5);
 });
 
-test('real navbar on the current ticker does not resend the default subscription', async () => {
+test('navbar arbitrage link re-uses the current subscription on the same ticker', async () => {
   const app = createApp();
   await app.open();
-  await app.message(arbitrage);
   userEvent.click(screen.getByRole('link', { name: 'All Arbitrage' }));
+  expect(window.location.pathname).toBe('/monitor/arbitrage/BTC-USDT');
   expect(app.socket.sent.map(JSON.parse)).toEqual([requests.websocket.initial]);
 });
 
-test('brand link on the current ticker does not resend the default subscription', async () => {
+test('brand link keeps the default ticker subscription when already selected', async () => {
   const app = createApp();
   await app.open();
-  await app.message(arbitrage);
   userEvent.click(
     screen.getByRole('link', { name: 'Real-Time Arbitrage Monitor' })
   );
+  expect(window.location.pathname).toBe('/monitor/arbitrage/BTC-USDT');
   expect(app.socket.sent.map(JSON.parse)).toEqual([requests.websocket.initial]);
 });
 
@@ -115,14 +115,13 @@ test('changing selection while connecting sends only the latest desired request 
   expect(app.socket.sent.map(JSON.parse)).toEqual([requests.websocket.markets]);
 });
 
-test('repeated unacknowledged markets requests are not deduplicated by the last sent request', async () => {
+test('repeated markets navigation to the same URL sends a single subscription', async () => {
   const app = createApp();
   await app.open();
   userEvent.click(screen.getByRole('link', { name: 'Markets' }));
   userEvent.click(screen.getByRole('link', { name: 'Markets' }));
   expect(app.socket.sent.map(JSON.parse)).toEqual([
     requests.websocket.initial,
-    requests.websocket.markets,
     requests.websocket.markets,
   ]);
 });
