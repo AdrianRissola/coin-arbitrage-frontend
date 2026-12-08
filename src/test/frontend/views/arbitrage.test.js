@@ -112,6 +112,11 @@ test('hiding every flagged spread leaves an explicit empty best card', async () 
   expect(headers(container)).toEqual([
     'No arbitrage the sampler would record for: BTC-USDT',
   ]);
+  expect(screen.getByText(/3 spread\(s\) are hidden/)).toBeInTheDocument();
+  expect(screen.queryByText('Non Profitable')).not.toBeInTheDocument();
+  expect(screen.queryByText('NotAvailable')).not.toBeInTheDocument();
+  userEvent.click(screen.getByLabelText('Hide unrecorded by sampler (3)'));
+  expect(headers(container)[0]).toBe('Best Arbitrage');
 });
 
 test('market and exact percentage boundaries affect pair cards but never filter away best', async () => {

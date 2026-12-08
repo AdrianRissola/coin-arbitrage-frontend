@@ -1,6 +1,6 @@
 import Arbitrage from "./Arbitrage";
 import ArbitrageMiniCard from "./ArbitrageMiniCard";
-import helper from "../helper";
+import { arbitrageCardStyle } from "../styleUtil";
 
 const tableStyleForBestArbitrage = {
     borderRadius: "40px", width: "400px", 
@@ -27,12 +27,27 @@ const MarketsArbitrage = (props) => {
     const allHidden = props.arbitrages && Object.keys(arbitrages).length > 0 && visibleKeys.length === 0
     const arbitrageComponents = []
 
-    arbitrageComponents.push(
+    if (allHidden) {
+      const styles = arbitrageCardStyle("40px", darkMode)
+      const textColor = darkMode ? "white" : "black"
+      arbitrageComponents.push(
+        <div key="Best Arbitrage" className={styles.cardClassName} style={styles.cardStyle}>
+          <div className={styles.cardHeaderClassName} style={{ textAlign: "center" }}>
+            <b>{`No arbitrage the sampler would record for: ${props.ticker}`}</b>
+          </div>
+          <div className={styles.cardBodyClassName} style={{ color: textColor, textAlign: "center", fontSize: "0.9rem" }}>
+            {`${Object.keys(arbitrages).length} spread(s) are hidden because the sampler would not record them (stale quote, quotes not simultaneous, or below its spread floor).`}
+            <br/>
+            <span style={{ opacity: 0.65 }}>Clear "Hide unrecorded by sampler" to see them and why.</span>
+          </div>
+        </div>
+      )
+    } else arbitrageComponents.push(
       <Arbitrage
         key="Best Arbitrage"
         darkMode = { darkMode }
-        header= { allHidden ? `No arbitrage the sampler would record for: ${props.ticker}` : arbitrages.arbitrage_not_available ? arbitrages.arbitrage_not_available.message : "Best Arbitrage" }
-        arbitrage= { allHidden ? helper.arbitrageNotAvailable(props.ticker).arbitrage_not_available : arbitrages[visibleKeys[0] ?? Object.keys(arbitrages)[0]] }
+        header= { arbitrages.arbitrage_not_available ? arbitrages.arbitrage_not_available.message : "Best Arbitrage" }
+        arbitrage= { arbitrages[visibleKeys[0] ?? Object.keys(arbitrages)[0]] }
         tableStyle= { tableStyleForBestArbitrage }
       />
     )
