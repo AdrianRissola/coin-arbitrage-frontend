@@ -116,14 +116,24 @@ const Arbitrage = (props)=> {
                             : null
                         }
                         {
-                            displayedArbitrage.evaluable === false ?
+                            displayedArbitrage.sampler ?
                             <tr>
                                 <td
-                                    style={{ textAlign: "center", fontSize: "75%", fontWeight: "bold", color: "#f6465d" }}
+                                    style={{ textAlign: "center", fontSize: "75%" }}
                                     colSpan="3"
-                                    title="The two quotes were not observed at the same time; the sampler would not count this spread"
+                                    title="The sampler would not record this spread"
                                 >
-                                    not simultaneous · {(displayedArbitrage.skewMs / 1000).toLocaleString(navigator.language, {maximumFractionDigits: 1})}s apart
+                                    <div style={{ opacity: 0.65 }}>not recorded by sampler</div>
+                                    {displayedArbitrage.sampler.reasons.map(reason =>
+                                        <div
+                                            key={reason.type + (reason.market || "")}
+                                            style={reason.type === "belowFloor"
+                                                ? { opacity: 0.65 }
+                                                : { fontWeight: "bold", color: "#f6465d" }}
+                                        >
+                                            {helper.samplerReasonLabel(reason)}
+                                        </div>
+                                    )}
                                 </td>
                             </tr>
                             : null

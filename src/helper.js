@@ -33,6 +33,18 @@ const arbitrageNotAvailable = (currencyPair) => (
     }
 )
 
+const seconds = (ms, digits = 1) => (ms / 1000).toLocaleString(navigator.language, { maximumFractionDigits: digits });
+
+const samplerReasonLabel = reason => {
+    if (reason.type === 'stale')
+        return `${reason.market} quote ${seconds(reason.ageMs)}s old (limit ${seconds(reason.limitMs)}s${reason.limit === 'ttl' ? ', exchange TTL' : ''})`;
+    if (reason.type === 'skew')
+        return `quotes ${seconds(reason.skewMs)}s apart (limit ${seconds(reason.limitMs)}s)`;
+    if (reason.type === 'belowFloor')
+        return `below the ${reason.floorPct.toLocaleString(navigator.language, { maximumFractionDigits: 3 })}% sampler floor`;
+    return reason.type;
+};
+
 const finitePositive = value => typeof value === 'number' && Number.isFinite(value) && value > 0;
 
 const topOfBookSizes = (marketPrices, unit = 'base', allowed = null) => {
@@ -99,7 +111,7 @@ const appendDepthSample = (history, ticker, quotes, now) => {
 
 const initialDepthHistory = { ticker: null, samples: [] };
 
-const helper = { ageLabel, arbitrageNotAvailable, topOfBookSizes, imbalanceRuns, appendDepthSample, initialDepthHistory };
+const helper = { ageLabel, samplerReasonLabel, arbitrageNotAvailable, topOfBookSizes, imbalanceRuns, appendDepthSample, initialDepthHistory };
 
-export { ageLabel, arbitrageNotAvailable, topOfBookSizes, imbalanceRuns, appendDepthSample, initialDepthHistory, DEPTH_WINDOW_MS, DEPTH_MIN_GAP_MS };
+export { ageLabel, samplerReasonLabel, arbitrageNotAvailable, topOfBookSizes, imbalanceRuns, appendDepthSample, initialDepthHistory, DEPTH_WINDOW_MS, DEPTH_MIN_GAP_MS };
 export default helper;
