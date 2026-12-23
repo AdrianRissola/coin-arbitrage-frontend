@@ -31,29 +31,38 @@ const GetMarketsInfo = (markets, darkMode) => {
                         <tr align="center">
                             <th></th>
                             <th>WebSocket</th>
-                            <th>REST</th>
+                            <th>Feed · Coverage</th>
                             <th></th>
                         </tr>
                     </thead>
                     <tbody>
                         {
                             markets.map( market => {
+                                const wsTickers = market.tickers.websocket || [];
+                                const hasUsdQuote = wsTickers.some(t => t.endsWith('-USD'));
                                 return(
                                     <tr key={ market.name }>
                                         <td title={market.type}>
                                             <a href={ market.website } target="_blank" rel="noopener noreferrer">
                                                 { market.name }
                                             </a>
+                                            { market.referenceOnly &&
+                                                <span title="Reference only: prices are published but excluded from arbitrage" style={{marginLeft:"0.4rem", fontSize:"0.75rem", color:"#f0b90b", fontWeight:"bold"}}>ref-only</span> }
                                         </td>             
-                                        <td title={`${market.tickers.websocket.length} currency pairs`}>
+                                        <td title={`${wsTickers.length} currency pairs`}>
+                                            <div><b>{ wsTickers.length }</b> pairs</div>
                                             <div style={ market.currensStyle || hiddenStyle }> 
-                                                { market.tickers.websocket.toString() } 
+                                                { wsTickers.toString() } 
                                             </div>
                                         </td>
-                                        <td title={`${market.tickers.rest.length} currency pairs`}>
-                                            <div style={ market.currensStyle || hiddenStyle }>  
-                                                { market.tickers.rest.toString() } 
-                                            </div>
+                                        <td style={{fontSize:"0.85rem", whiteSpace:"nowrap"}}>
+                                            { market.feed && <div>{ market.feed === 'book' ? 'book (local)' : 'ticker' }</div> }
+                                            { market.subscription &&
+                                                <div>{ market.subscription.mode }{ market.subscription.shards > 1 ? ` · ${market.subscription.shards} shards` : '' }</div> }
+                                            { market.samplerCoverage > 0 &&
+                                                <div title="Sampler tickers covered out of 27">sampler { market.samplerCoverage }/27</div> }
+                                            { hasUsdQuote &&
+                                                <div title="Lists USD-quoted pairs">USD ✓</div> }
                                         </td>
                                         <td style={{width:"50px"}}>
                                             <button style={{color: darkMode ? "white" : "black"}} onClick={()=>{handleCollapseOnClick(market)}}>
