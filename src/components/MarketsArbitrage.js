@@ -1,5 +1,4 @@
 import Arbitrage from "./Arbitrage";
-import ArbitrageMiniCard from "./ArbitrageMiniCard";
 import { arbitrageCardStyle } from "../styleUtil";
 
 const tableStyleForBestArbitrage = {
