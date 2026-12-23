@@ -10,6 +10,34 @@ const WINDOWS = [
     { hours: 336, label: "14 d" },
 ];
 
+const COL_TIPS = {
+    "Ticker": "Trading pair (BASE-QUOTE).",
+    "Route": "Buy the ask at the first market, sell the bid at the second. Gross spread % = 100·(sell bid − buy ask) / buy ask.",
+    "Score": "hit rate × avg spread = expected gross % per evaluated tick. Executable size is NOT part of the score.",
+    "Hit rate": "Share of ticks where both markets had fresh quotes AND the route qualified (gross spread above the record minimum).",
+    "Avg %": "Average gross spread among qualifying ticks only.",
+    "Max %": "Highest gross spread observed in the window.",
+    "Episodes": "Separate streaks of qualifying ticks — a new episode starts when the spread comes back after a tick where it disappeared.",
+    "Max run": "Longest consecutive streak of qualifying ticks (seconds when the tick interval is known).",
+    "Days": "Days in the window with at least one qualifying tick.",
+    "Last seen": "Most recent bucket that contained a qualifying tick.",
+    "Buy size": "Top-of-book ask size on the buy market at the last qualifying tick — how much you could have bought.",
+    "Sell size": "Top-of-book bid size on the sell market at the last qualifying tick — how much you could have sold.",
+    "Realizable": "min(buy size, sell size) × buy ask ≈ notional you could have executed at the last qualifying tick.",
+    "Routes": "Distinct ticker+route combinations counted.",
+    "Hits": "Ticks where the gross spread reached the record minimum (0.05%).",
+    "Best route": "Highest-scoring buy→sell route for this ticker.",
+    "As buyer": "Routes where this market is on the buy side.",
+    "As seller": "Routes where this market is on the sell side.",
+    "Market": "Exchange.",
+    "Bucket": "Aggregation window (15 min by default). Gaps are missing data, not zero spread.",
+    "Coverage": "ticks = samples in the bucket · eval = ticks where both route legs had quotes · % = observed vs expected samples · partial = bucket still open.",
+    "Hits by spread bin": "Qualifying ticks per gross-spread band. Darker = larger spread.",
+    "Last realizable": "Executable notional at the last qualifying tick: min(buy size, sell size) × buy ask.",
+};
+
+const th = label => <th key={label} title={COL_TIPS[label]}>{label}</th>;
+
 const fmtPct = value => (value === null || value === undefined) ? "-" : `${value.toFixed(3)}%`;
 const fmtNum = value => (value === null || value === undefined || !Number.isFinite(value)) ? "-" :
     Math.abs(value) >= 1000 ? value.toLocaleString(undefined, { maximumFractionDigits: 0 }) : value.toLocaleString(undefined, { maximumFractionDigits: 4 });
@@ -38,13 +66,7 @@ const RouteDetail = ({ detail, loading, darkMode }) => {
                     <table className={`table table-sm ${darkMode ? "table-dark" : ""}`}>
                         <thead>
                             <tr>
-                                <th>Bucket</th>
-                                <th>Coverage</th>
-                                <th>Hits by spread bin</th>
-                                <th>Hits</th>
-                                <th>Episodes</th>
-                                <th>Max %</th>
-                                <th>Last realizable</th>
+                                {["Bucket", "Coverage", "Hits by spread bin", "Hits", "Episodes", "Max %", "Last realizable"].map(th)}
                             </tr>
                         </thead>
                         <tbody>
@@ -241,12 +263,14 @@ const CandidatesView = (props) => {
                 <div className="col-sm-12" style={{ textAlign: "center" }}>
                     <h1 style={{ fontWeight: "bold", fontSize: "2.5rem" }}>Opportunities</h1>
                     <p style={{ fontSize: "0.85rem", margin: 0 }}>
-                        Opportunity score = hit rate × avg spread (expected gross % per evaluated tick). Sizes are evidence, not part of the score.
+                        Every sample compares buy ask vs sell bid across markets; a hit is a sample where gross spread % = 100·(sell bid − buy ask)/buy ask
+                        reaches the record minimum. Opportunity score = hit rate × avg spread (expected gross % per evaluated tick). Sizes are evidence, not part of the score.
                     </p>
                 </div>
             </div>
             <div className="row" style={{ display: "flex", alignItems: "center", margin: "0 50px 10px" }}>
-                <div className="btn-group" role="group" style={{ width: "auto", marginRight: "1rem" }}>
+                <div className="btn-group" role="group" style={{ width: "auto", marginRight: "1rem" }}
+                    title="How far back to look for qualifying ticks">
                     {WINDOWS.map(w => (
                         <button key={w.hours} type="button"
                             className={btnClass + (windowHours === w.hours ? " active" : "")}
@@ -255,7 +279,8 @@ const CandidatesView = (props) => {
                         </button>
                     ))}
                 </div>
-                <div className="btn-group" role="group" style={{ width: "auto", marginRight: "1rem" }}>
+                <div className="btn-group" role="group" style={{ width: "auto", marginRight: "1rem" }}
+                    title="route: each buy→sell pair per ticker · ticker: routes merged per pair · market: routes merged per exchange side">
                     {["route", "ticker", "market"].map(g => (
                         <button key={g} type="button"
                             className={btnClass + (groupBy === g ? " active" : "")}
@@ -266,11 +291,14 @@ const CandidatesView = (props) => {
                 </div>
                 <input type="number" step="0.05" min="0" value={minPct}
                     onChange={e => setMinPct(Number(e.target.value))}
-                    style={{ width: "80px", marginRight: "1rem" }} title="min spread %" />
+                    style={{ width: "80px", marginRight: "1rem" }}
+                    title="Only ticks with gross spread ≥ this % count as hits" />
                 <input type="text" placeholder="ticker" value={tickerFilter}
                     onChange={e => setTickerFilter(e.target.value)}
-                    style={{ width: "120px", marginRight: "1rem" }} />
-                <button type="button" className={btnClass} onClick={() => applyFilters()}>Find</button>
+                    style={{ width: "120px", marginRight: "1rem" }}
+                    title="Filter to one pair, e.g. BTC-USDT" />
+                <button type="button" className={btnClass} onClick={() => applyFilters()}
+                    title="Apply the spread % and ticker filters">Find</button>
             </div>
             {error ? <div role="alert" className="alert alert-danger">{error}</div> : null}
             {!data && !error ? (
@@ -288,7 +316,7 @@ const CandidatesView = (props) => {
                     <div style={{ overflowX: "auto" }}>
                         <table className={`table table-sm table-hover ${darkMode ? "table-dark" : ""}`}>
                             <thead>
-                                <tr>{columns.map(c => <th key={c}>{c}</th>)}</tr>
+                                <tr>{columns.map(th)}</tr>
                             </thead>
                             <tbody>
                                 {candidates.map(renderRow)}
